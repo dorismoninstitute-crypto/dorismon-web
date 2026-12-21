@@ -1,23 +1,32 @@
 "use client";
 import { useEffect, useState } from "react";
-import { teacherStudents, safeArray, getLevelTheme } from "@/lib/api";
+import { teacherStudents, practiceApi, safeArray, getLevelTheme } from "@/lib/api";
 import { LoadingScreen, ErrorBox, EmptyState, PageHeader, Card, CardBody, Badge } from "@/components/ui";
 
 export default function TeacherStudentsPage() {
   const [items, setItems] = useState<any[]>([]);
   const [byLevel, setByLevel] = useState<any[]>([]);
+  const [practiceSummary, setPracticeSummary] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
-  const [view, setView] = useState<"list" | "byLevel">("list");
+  const [view, setView] = useState<"list" | "byLevel" | "practice">("list");
 
   useEffect(() => {
-    Promise.all([teacherStudents.mine(), teacherStudents.byLevel()])
-      .then(([s, l]) => {
+    Promise.all([
+      teacherStudents.mine(),
+      teacherStudents.byLevel(),
+      practiceApi.teacherSummary().catch(() => ({ items: [] })),
+    ])
+      .then(([s, l, p]) => {
         setItems(safeArray(s));
         setByLevel(safeArray(l));
+        setPracticeSummary(safeArray((p as any)?.items));
         setLoading(false);
       })
-      .catch(e => { setErr(e.message); setLoading(false); });
+      .catch((e) => {
+        setErr(e.message);
+        setLoading(false);
+      });
   }, []);
 
   if (loading) return <LoadingScreen />;
@@ -39,7 +48,7 @@ export default function TeacherStudentsPage() {
       ) : (
         <>
           <Card className="mb-4">
-            <CardBody className="flex gap-2">
+            <CardBody className="flex gap-2 flex-wrap">
               <button
                 onClick={() => setView("list")}
                 className={`px-3 py-1.5 rounded-md text-sm font-semibold transition ${
@@ -56,10 +65,18 @@ export default function TeacherStudentsPage() {
               >
                 🎯 Por nivel
               </button>
+              <button
+                onClick={() => setView("practice")}
+                className={`px-3 py-1.5 rounded-md text-sm font-semibold transition ${
+                  view === "practice" ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                🤖 Práctica IA (7 días)
+              </button>
             </CardBody>
           </Card>
 
-          {view === "list" ? (
+          {view === "list" && (
             <Card>
               <CardBody className="p-0">
                 <div className="divide-y divide-slate-100">
@@ -94,7 +111,9 @@ export default function TeacherStudentsPage() {
                 </div>
               </CardBody>
             </Card>
-          ) : (
+          )}
+
+          {view === "byLevel" && (
             <div className="space-y-4">
               {byLevel.map((grp: any) => {
                 const t = getLevelTheme(grp.level_code);
@@ -125,6 +144,59 @@ export default function TeacherStudentsPage() {
                 );
               })}
             </div>
+          )}
+
+          {view === "practice" && (
+            <Card>
+              <CardBody className="p-0">
+                {practiceSummary.length === 0 ? (
+                  <div className="p-6 text-center text-sm text-slate-500">
+                    Todavía no hay actividad de práctica libre registrada en los últimos 7 días.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-100">
+                    {practiceSummary.map((row: any) => {
+                      const t = getLevelTheme(row.level_code);
+                      return (
+                        <div key={row.student_id} className="p-4 space-y-2">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <p className="font-bold text-sm text-[#16224A]">{row.student_name}</p>
+                              <span className={`inline-flex px-2 py-0.5 rounded text-xs font-bold ${t.bg} text-white`}>
+                                {row.level_code}
+                              </span>
+                              <span className="text-xs text-slate-500">{row.student_email}</span>
+                            </div>
+                            <span className="text-xs text-slate-500">
+                              {row.last_practice_date ? `Última práctica: ${row.last_practice_date}` : "Sin práctica esta semana"}
+                            </span>
+                          </div>
+
+                          <div className="flex gap-2 flex-wrap text-xs">
+                            <Badge variant="info">💬 {row.messages_7d} mensajes</Badge>
+                            <Badge variant="default">🎙️ {row.voice_turns_7d} por voz</Badge>
+                            <Badge variant="success">✅ {row.exercises_7d} ejercicios</Badge>
+                            <Badge variant="warning">🎯 {row.challenges_7d} retos</Badge>
+                            <Badge variant="default">📅 {row.active_days_7d} días activos</Badge>
+                          </div>
+
+                          {safeArray(row.frequent_corrections).length > 0 && (
+                            <div className="rounded-lg bg-amber-50 border border-amber-200 p-2.5 text-xs text-amber-950">
+                              <p className="font-bold mb-1">Errores / correcciones recientes:</p>
+                              <ul className="list-disc pl-4 space-y-0.5">
+                                {safeArray(row.frequent_corrections).slice(0, 3).map((c: string, idx: number) => (
+                                  <li key={idx}>{c}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </CardBody>
+            </Card>
           )}
         </>
       )}

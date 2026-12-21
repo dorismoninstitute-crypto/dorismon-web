@@ -846,4 +846,42 @@ export const practiceApi = {
         remaining: number;
       };
     }>,
+  vocabulary: () =>
+    api("/practice/vocabulary", { auth: true }) as Promise<{
+      level_code: string;
+      level_name: string;
+      is_official_grade: boolean;
+      cards: { id: string; word: string; phonetic: string; meaning_es: string; example_en: string }[];
+    }>,
+  listening: () =>
+    api("/practice/listening", { auth: true }) as Promise<{
+      level_code: string;
+      level_name: string;
+      is_official_grade: boolean;
+      items: { id: string; full_sentence: string; sentence_with_blank: string; answer: string; hint_es: string }[];
+    }>,
+  logActivity: (body: { kind: "vocabulary" | "listening" | "challenge"; topic?: string }) =>
+    api("/practice/activity", { method: "POST", body, auth: true }) as Promise<{
+      ok: boolean;
+      exercises_completed: number;
+      challenges_completed: number;
+    }>,
+  teacherSummary: () =>
+    api("/practice/teacher/summary", { auth: true }) as Promise<{
+      window_days: number;
+      items: {
+        student_id: number;
+        student_name: string;
+        student_email: string;
+        level_code: string;
+        messages_7d: number;
+        voice_turns_7d: number;
+        challenges_7d: number;
+        exercises_7d: number;
+        active_days_7d: number;
+        last_practice_date: string | null;
+        recent_topics: string[];
+        frequent_corrections: string[];
+      }[];
+    }>,
 };
