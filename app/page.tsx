@@ -30,8 +30,11 @@ const AMARILLO = "#FFC93C";
 export default function Home() {
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "EducationalOrganization",
+    "@type": ["EducationalOrganization", "LanguageSchool"],
     name: "Dorismon Language Institute",
+    alternateName: "Dorismon",
+    inLanguage: "es-DO",
+    availableLanguage: ["es", "en"],
     description:
       "Instituto de inglés en Santo Domingo. Clases en vivo online, presenciales o híbridas, grupos de máximo 6, niveles A1 a C1 y test de nivel gratis.",
     url: "https://dorismon.com",
@@ -67,17 +70,28 @@ export default function Home() {
 
       {/* ==================== HEADER ==================== */}
       <header className="bg-white sticky top-0 z-50 border-b border-slate-100">
-        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2">
           <Logo size="md" asLink />
           <nav className="hidden md:flex items-center gap-6 text-sm text-slate-600">
             <a href="#plataforma" className="hover:text-slate-900 transition">Plataforma</a>
             <a href="#como-funciona" className="hover:text-slate-900 transition">Cómo funciona</a>
-            <Link href="/login" className="hover:text-slate-900 transition">Entrar</Link>
+            <Link href="/soporte" className="hover:text-slate-900 transition">Soporte</Link>
           </nav>
-          <Link href="/register" style={{ backgroundColor: CORAL }}
-            className="text-sm font-bold text-white px-5 py-2.5 rounded-full hover:brightness-95 transition">
-            Empieza gratis
-          </Link>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <Link
+              href="/login"
+              className="text-xs sm:text-sm font-bold text-[#1B3A8C] border border-[#3D6FF5]/35 bg-[#EEF3FF] hover:bg-[#DCE5FB] px-3 sm:px-4 py-2 rounded-full transition whitespace-nowrap"
+            >
+              Iniciar sesión
+            </Link>
+            <Link
+              href="/register"
+              style={{ backgroundColor: CORAL }}
+              className="text-xs sm:text-sm font-bold text-white px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full hover:brightness-95 transition whitespace-nowrap"
+            >
+              Empieza gratis
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -114,6 +128,12 @@ export default function Home() {
               </div>
 
               <p className="text-xs text-slate-500 mt-4">5 minutos · sin tarjeta · resultado al instante</p>
+              <p className="text-xs sm:text-sm text-slate-600 mt-3">
+                ¿Ya tienes cuenta en Dorismon?{" "}
+                <Link href="/login" className="font-bold underline" style={{ color: AZUL }}>
+                  Iniciar sesión
+                </Link>
+              </p>
             </FadeIn>
 
             <FadeIn delay={120}>

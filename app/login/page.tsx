@@ -106,6 +106,15 @@ export default function LoginPage() {
               Crea una gratis
             </Link>
           </p>
+
+          <div className="mt-4 pt-4 border-t border-slate-100 text-center">
+            <p className="text-xs text-slate-500">
+              ¿Perdiste acceso a tu correo o no puedes entrar?{" "}
+              <Link href="/soporte" className="font-bold text-brand-600 hover:underline">
+                Escríbenos a soporte
+              </Link>
+            </p>
+          </div>
         </div>
 
         <p className="text-center text-xs text-slate-400 mt-6">

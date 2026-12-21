@@ -902,3 +902,22 @@ export const practiceApi = {
       }[];
     }>,
 };
+
+
+// Fase 2 — Soporte público sin autenticación (/soporte)
+export const supportApi = {
+  submitPublic: (body: {
+    full_name: string;
+    contact_email: string;
+    phone?: string;
+    account_email?: string;
+    category: "lost_email" | "login_issue" | "other";
+    message: string;
+  }) =>
+    api("/support/public", { method: "POST", body }) as Promise<{
+      ok: boolean;
+      ticket_id: string;
+      email_notified: boolean;
+      message: string;
+    }>,
+};

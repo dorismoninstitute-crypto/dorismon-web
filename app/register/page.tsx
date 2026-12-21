@@ -39,8 +39,14 @@ export default function RegisterPage() {
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-8">
+          <div className="mb-4 rounded-xl bg-brand-50 border border-brand-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-700">¿Ya tienes cuenta?</span>
+            <Link href="/login" className="text-xs font-extrabold text-brand-700 hover:underline whitespace-nowrap">
+              Iniciar sesión →
+            </Link>
+          </div>
           <h1 className="text-2xl font-bold tracking-tight mb-2">Crear cuenta</h1>
-          <p className="text-sm text-slate-500 mb-6">Comenzá a aprender inglés hoy.</p>
+          <p className="text-sm text-slate-500 mb-6">Comienza a aprender inglés hoy.</p>
 
           {error && <div className="mb-4"><ErrorBox message={error} /></div>}
 

@@ -74,6 +74,14 @@ export default function ForgotPasswordPage() {
                 </p>
               </div>
             )}
+            <div className="mt-5 pt-4 border-t border-slate-100 text-center">
+              <p className="text-xs text-slate-500">
+                ¿Perdiste acceso a tu correo o no puedes entrar?{" "}
+                <Link href="/soporte" className="font-bold text-brand-600 hover:underline">
+                  Escríbenos a soporte
+                </Link>
+              </p>
+            </div>
           </CardBody>
         </Card>
 
