@@ -214,6 +214,22 @@ export default function StudentDashboard() {
         </div>
       )}
 
+      {/* Fase 2 — Acceso rápido a Práctica libre y Tutor IA */}
+      <div className="mb-5 rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50 via-white to-orange-50 p-4 flex items-center justify-between gap-3 flex-wrap shadow-sm">
+        <div className="flex items-center gap-3 min-w-[200px]">
+          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#3D6FF5] to-[#FF6B4A] text-white flex items-center justify-center text-xl flex-shrink-0 shadow-sm">
+            🤖
+          </div>
+          <div>
+            <p className="font-extrabold text-slate-900 text-sm">Práctica libre con Dori (Tutor IA)</p>
+            <p className="text-xs text-slate-600">Conversa por texto o voz y haz tu mini reto diario a tu nivel {levelCode || "CEFR"}.</p>
+          </div>
+        </div>
+        <Link href="/dashboard/student/practice">
+          <Button size="sm">Practicar ahora →</Button>
+        </Link>
+      </div>
+
       {/* GATE 3 — 1º: PRÓXIMA CLASE / 🔴 EN CURSO */}
       <div className="mb-5">
         {/* V3.9.14: Si NO hay próxima clase, mostrar un mensaje amistoso en su lugar */}

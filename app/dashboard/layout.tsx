@@ -27,6 +27,7 @@ const studentGroups = [
     { href: "/dashboard/student", label: "Inicio", Icon: Home },
   ]},
   { section: "Aprendizaje", items: [
+    { href: "/dashboard/student/practice", label: "Práctica IA", Icon: Sparkles },
     { href: "/dashboard/student/courses", label: "Mis cursos", Icon: BookOpen },
     { href: "/dashboard/student/calendar", label: "Calendario", Icon: Calendar },
     { href: "/dashboard/student/makeups", label: "Reponer clase", Icon: Repeat },  // V3.9.36

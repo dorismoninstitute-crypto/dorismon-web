@@ -788,3 +788,62 @@ export function safeArray<T = any>(v: any): T[] { return Array.isArray(v) ? v : 
 export function safeObj<T>(v: any, fb: T): T {
   return v && typeof v === "object" && !Array.isArray(v) ? v : fb;
 }
+
+
+// Fase 2 — Práctica libre y Tutor IA para estudiantes (reutilizando Gemini)
+export const practiceApi = {
+  status: () => api("/practice/status", { auth: true }) as Promise<{
+    ai_ready: boolean;
+    level_code: string;
+    level_name: string;
+    plan_code: string | null;
+    plan_name: string;
+    messages_used: number;
+    voice_turns_used: number;
+    daily_limit: number;
+    remaining: number;
+    is_official_grade: boolean;
+  }>,
+  tutor: (body: {
+    message: string;
+    mode?: "free" | "roleplay" | "grammar";
+    used_voice?: boolean;
+    history?: { role: "user" | "assistant"; text: string }[];
+  }) => api("/practice/tutor", { method: "POST", body, auth: true }) as Promise<{
+    reply_en: string;
+    correction_es: string;
+    tip_es: string;
+    follow_up_en: string;
+    level_code: string;
+    mode: string;
+    is_official_grade: boolean;
+    usage: {
+      messages_used: number;
+      voice_turns_used: number;
+      daily_limit: number;
+      remaining: number;
+    };
+  }>,
+  dailyChallenge: (topic?: string) =>
+    api("/practice/daily-challenge", {
+      method: "POST",
+      body: topic ? { topic } : {},
+      auth: true,
+    }) as Promise<{
+      level_code: string;
+      is_official_grade: boolean;
+      challenge: {
+        title: string;
+        level: string;
+        vocabulary: { word: string; meaning_es: string; example_en: string }[];
+        fill_blank: { sentence: string; answer: string; hint_es: string } | null;
+        speaking_prompt: { question_en: string; tip_es: string };
+      };
+      usage: {
+        messages_used: number;
+        voice_turns_used: number;
+        daily_limit: number;
+        remaining: number;
+      };
+    }>,
+};
