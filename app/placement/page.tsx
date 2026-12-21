@@ -205,9 +205,31 @@ export default function PlacementTestPage() {
               </a>
             )}
 
-            <Button onClick={() => router.push("/dashboard/student")} size="lg" className="w-full">
-              Ir a mi dashboard →
-            </Button>
+            {/* Recorrido sugerido: prueba gratis opcional o elegir plan */}
+            <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-4">
+              <p className="text-xs font-bold text-brand-700 uppercase tracking-wider mb-1">
+                Tu recorrido en Dorismon
+              </p>
+              <p className="text-xs text-slate-600 mb-3">
+                Registro ✓ → Prueba de nivel ✓ → <strong>Clase de prueba gratis (opcional)</strong> → Plan, horario y pago → Clases
+              </p>
+              <div className="grid sm:grid-cols-2 gap-2.5">
+                <Button onClick={() => router.push("/dashboard/student/trial")} size="lg" className="w-full">
+                  🎁 Clase de prueba gratis
+                </Button>
+                <Button onClick={() => router.push("/checkout")} variant="outline" size="lg" className="w-full">
+                  💎 Ver planes
+                </Button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => router.push("/dashboard/student")}
+              className="w-full text-center text-sm font-semibold text-slate-500 hover:text-slate-700 py-2 transition"
+            >
+              Ir a mi panel por ahora →
+            </button>
           </CardBody>
         </Card>
       </div>

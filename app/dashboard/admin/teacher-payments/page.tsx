@@ -256,7 +256,7 @@ export default function AdminTeacherPaymentsPage() {
             <li>✅ Solo se cuentan clases con <strong>asistencia tomada</strong> y que ya <strong>terminaron</strong></li>
             <li>✅ Las clases canceladas NO se pagan</li>
             <li>✅ Cada profesor tiene tarifas independientes (Grupal / Privada / Evento)</li>
-            <li>✅ El sistema calcula automáticamente. Vos solo registrás cuando hayas hecho la transferencia</li>
+            <li>✅ El sistema calcula automáticamente. Tú solo registras cuando hayas hecho la transferencia</li>
             <li>⚠️ Por ahora <strong>las transferencias las haces manualmente</strong> (Banco / Efectivo). Stripe lo agregamos en V2.4+</li>
           </ul>
         </CardBody>

@@ -33,7 +33,7 @@ export default function Home() {
     "@type": "EducationalOrganization",
     name: "Dorismon Language Institute",
     description:
-      "Instituto de inglés en Santo Domingo. Clases en vivo online y presenciales, grupos de máximo 6, niveles A1 a C1 y test de nivel gratis.",
+      "Instituto de inglés en Santo Domingo. Clases en vivo online, presenciales o híbridas, grupos de máximo 6, niveles A1 a C1 y test de nivel gratis.",
     url: "https://dorismon.com",
     logo: "https://dorismon.com/icons/icon-512.png",
     address: { "@type": "PostalAddress", addressLocality: "Santo Domingo", addressCountry: "DO" },
@@ -51,7 +51,7 @@ export default function Home() {
 
   const diferenciadores = [
     { Art: DrawSmallGroups, Icon: Users, titulo: "Grupos de máximo 6", texto: "Hablas en cada clase", tint: "#D6F5E9", color: "#0F6E56" },
-    { Art: DrawOnlineOnsite, Icon: Laptop, titulo: "Online y presencial", texto: "En Santo Domingo", tint: "#DCE5FB", color: "#1B3A8C" },
+    { Art: DrawOnlineOnsite, Icon: Laptop, titulo: "Online, presencial o híbrido", texto: "En Santo Domingo", tint: "#DCE5FB", color: "#1B3A8C" },
     { Art: DrawLevels, Icon: Award, titulo: "De A1 hasta C1", texto: "Con certificado", tint: "#EFE7FF", color: "#5B3FD1" },
   ];
 
@@ -99,7 +99,7 @@ export default function Home() {
 
               <p className="text-base text-slate-600 leading-relaxed mb-7 max-w-lg">
                 Profesores reales, grupos de máximo seis y una plataforma que te
-                muestra cómo vas avanzando. Online o presencial en Santo Domingo.
+                muestra cómo vas avanzando. Online, presencial o híbrido en Santo Domingo.
               </p>
 
               <div className="flex flex-wrap gap-4 items-center">

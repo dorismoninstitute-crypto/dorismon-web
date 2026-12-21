@@ -734,7 +734,7 @@ export function MeetingUrlInput({
   return (
     <div>
       <label className="block text-xs font-bold text-slate-700 mb-1 uppercase tracking-wider">
-        {label || "URL de Zoom/Meet/Teams"} {required && "*"}
+        {label || "URL de Zoom/Meet/Teams"}{required && !(label || "").trim().endsWith("*") ? " *" : ""}
       </label>
       <input
         type="url"

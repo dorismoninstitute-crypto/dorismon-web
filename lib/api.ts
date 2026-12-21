@@ -768,7 +768,7 @@ export const adminPaymentProofs = {
 export const adminTrialClasses = {
   list: (status?: string) => api(`/admin/trial-classes${status ? "?status=" + status : ""}`, { auth: true }),
   listAll: () => api("/admin/trial-classes?status=all", { auth: true }),
-  schedule: (id: string, body: { teacher_id: string; scheduled_at: string; meeting_url?: string }) =>
+  schedule: (id: string, body: { teacher_id: string; scheduled_at: string; meeting_url?: string; video_provider?: string; branch_id?: number; classroom_id?: number }) =>
     api(`/admin/trial-classes/${id}/schedule`, { method: "POST", body, auth: true }),
   // V3.9.10: cerrar la prueba marcando el resultado (asistió/no asistió)
   setResult: (id: string, attended: boolean, notes?: string) =>

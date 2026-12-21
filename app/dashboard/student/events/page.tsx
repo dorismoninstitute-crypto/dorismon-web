@@ -58,7 +58,7 @@ export default function StudentEventsPage() {
         <EmptyState
           icon="🎫"
           title="Sin eventos disponibles"
-          description="Pronto habrá talleres y actividades para vos. ¡Volvé después!"
+          description="Pronto habrá talleres y actividades para ti. ¡Vuelve después!"
         />
       ) : (
         <div className="grid md:grid-cols-2 gap-4">

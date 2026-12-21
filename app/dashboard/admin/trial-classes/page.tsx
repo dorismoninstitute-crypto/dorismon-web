@@ -54,6 +54,7 @@ export default function AdminTrialClassesPage() {
       await adminTrialClasses.schedule(scheduling.id, {
         teacher_id: form.teacher_id,
         scheduled_at: isoStr,
+        video_provider: "dorismon",
         meeting_url: form.meeting_url || undefined,
       });
       showToast("success", "✓ Clase de prueba agendada");

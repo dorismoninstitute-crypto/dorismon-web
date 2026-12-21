@@ -256,11 +256,33 @@ export default function StudentDashboard() {
               <p className="text-xs text-white/80 mt-1">
                 👨‍🏫 {ns.teacher_name}
               </p>
+              {ns.modality === "hibrida" ? (
+                <div className="grid sm:grid-cols-2 gap-3 mt-4">
+                  <div className="p-3 bg-white/15 backdrop-blur-sm rounded-xl border border-white/20">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-accent-200 mb-2">
+                      💻 Si te conectas
+                    </p>
+                    <div className="flex gap-2 flex-wrap">
+                      {tieneEntradaOnline(ns) && <JoinClassButton session={ns} />}
+                    </div>
+                  </div>
+                  <div className="p-3 bg-white/15 backdrop-blur-sm rounded-xl border border-white/20">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-accent-200 mb-1">
+                      🏫 Si vas a la sede
+                    </p>
+                    {ns.location ? (
+                      <ClassLocation location={ns.location} />
+                    ) : (
+                      <p className="text-xs text-white/85">Sede en Santo Domingo (confirma el aula con Dirección).</p>
+                    )}
+                  </div>
+                </div>
+              ) : null}
               <div className="flex gap-2 flex-wrap mt-4">
                 {/* V3.9.65 — Una sola regla compartida: respeta la modalidad
                     (presencial nunca muestra entrada online) y no exige
                     `meeting_url` cuando el video es de Dorismon. */}
-                {tieneEntradaOnline(ns) && (
+                {ns.modality !== "hibrida" && tieneEntradaOnline(ns) && (
                   <JoinClassButton session={ns} />
                 )}
                 <CalendarButton sessionId={ns.id} />
@@ -279,8 +301,8 @@ export default function StudentDashboard() {
                   </button>
                 )}
               </div>
-              {/* V3.0.3: ubicación si es presencial/híbrida */}
-              {ns.location && (
+              {/* V3.0.3: ubicación si es presencial (en híbrida ya aparece arriba en 'Si vas a la sede') */}
+              {ns.modality !== "hibrida" && ns.location && (
                 <ClassLocation location={ns.location} />
               )}
               {ns.teacher_notes && (
@@ -377,7 +399,7 @@ export default function StudentDashboard() {
               ) : (
                 <>
                   <p className="text-sm text-amber-800 mb-3">
-                    No pudimos verte esta vez. ¿Querés intentarlo de nuevo o ya estás listo para empezar?
+                    No pudimos verte esta vez. ¿Quieres intentarlo de nuevo o ya estás listo para empezar?
                   </p>
                   <div className="flex gap-2 flex-wrap">
                     {trialInfo.can_reschedule && (
@@ -419,18 +441,21 @@ export default function StudentDashboard() {
             </div>
             <div className="flex-1 min-w-0">
               <h3 className="font-black text-lg text-amber-900 mb-1">¡Casi listo para empezar! 🚀</h3>
+              <p className="text-xs text-amber-700 mb-2">
+                Recorrido: Registro → Prueba de nivel → <strong>Clase de prueba gratis (opcional)</strong> → Plan, horario y pago → Clases
+              </p>
               <p className="text-sm text-amber-800 mb-3">
-                Reserva tu <strong>clase de prueba GRATIS</strong> o inscríbete a un plan para comenzar tus clases de inglés.
+                Prueba primero con una <strong>clase de prueba gratis</strong> o elige tu plan de una vez para comenzar tus clases de inglés.
               </p>
               <div className="flex gap-2 flex-wrap">
                 <a href="/dashboard/student/trial">
                   <button className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm rounded-lg transition">
-                    🎁 Reservar clase GRATIS
+                    🎁 Clase de prueba gratis
                   </button>
                 </a>
                 <a href="/checkout">
                   <button className="px-4 py-2 bg-white hover:bg-amber-50 text-amber-900 font-bold text-sm rounded-lg border-2 border-amber-300 transition">
-                    💎 Ver planes e inscribirme
+                    💎 Ver planes
                   </button>
                 </a>
               </div>
