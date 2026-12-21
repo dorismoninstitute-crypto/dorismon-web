@@ -399,6 +399,23 @@ export const adminApi = {
     api(`/admin/enrollments${studentId ? `?student_id=${studentId}` : ""}`, { auth: true }),
   createEnrollment: (body: any) =>
     api("/admin/enrollments", { method: "POST", body, auth: true }),
+  // Fase 2: inscripciones activas duplicadas (solo lectura, para revisión manual del admin)
+  enrollmentDuplicates: () =>
+    api("/admin/enrollments/duplicates", { auth: true }) as Promise<{
+      count: number;
+      read_only: boolean;
+      items: {
+        student_id: string;
+        student_name: string;
+        student_email: string;
+        course_id: number;
+        course_name: string;
+        level_id: number;
+        level_code: string;
+        count: number;
+        enrollment_ids: string[];
+      }[];
+    }>,
   plans: () => api("/admin/plans", { auth: true }),
   createPlan: (body: any) => api("/admin/plans", { method: "POST", body, auth: true }),
   payments: () => api("/admin/payments", { auth: true }),
@@ -788,3 +805,119 @@ export function safeArray<T = any>(v: any): T[] { return Array.isArray(v) ? v : 
 export function safeObj<T>(v: any, fb: T): T {
   return v && typeof v === "object" && !Array.isArray(v) ? v : fb;
 }
+
+
+// Fase 2 — Práctica libre y Tutor IA para estudiantes (reutilizando Gemini)
+export const practiceApi = {
+  status: () => api("/practice/status", { auth: true }) as Promise<{
+    ai_ready: boolean;
+    level_code: string;
+    level_name: string;
+    plan_code: string | null;
+    plan_name: string;
+    messages_used: number;
+    voice_turns_used: number;
+    daily_limit: number;
+    remaining: number;
+    is_official_grade: boolean;
+  }>,
+  tutor: (body: {
+    message: string;
+    mode?: "free" | "roleplay" | "grammar";
+    used_voice?: boolean;
+    history?: { role: "user" | "assistant"; text: string }[];
+  }) => api("/practice/tutor", { method: "POST", body, auth: true }) as Promise<{
+    reply_en: string;
+    correction_es: string;
+    tip_es: string;
+    follow_up_en: string;
+    level_code: string;
+    mode: string;
+    is_official_grade: boolean;
+    usage: {
+      messages_used: number;
+      voice_turns_used: number;
+      daily_limit: number;
+      remaining: number;
+    };
+  }>,
+  dailyChallenge: (topic?: string) =>
+    api("/practice/daily-challenge", {
+      method: "POST",
+      body: topic ? { topic } : {},
+      auth: true,
+    }) as Promise<{
+      level_code: string;
+      is_official_grade: boolean;
+      challenge: {
+        title: string;
+        level: string;
+        vocabulary: { word: string; meaning_es: string; example_en: string }[];
+        fill_blank: { sentence: string; answer: string; hint_es: string } | null;
+        speaking_prompt: { question_en: string; tip_es: string };
+      };
+      usage: {
+        messages_used: number;
+        voice_turns_used: number;
+        daily_limit: number;
+        remaining: number;
+      };
+    }>,
+  vocabulary: () =>
+    api("/practice/vocabulary", { auth: true }) as Promise<{
+      level_code: string;
+      level_name: string;
+      is_official_grade: boolean;
+      cards: { id: string; word: string; phonetic: string; meaning_es: string; example_en: string }[];
+    }>,
+  listening: () =>
+    api("/practice/listening", { auth: true }) as Promise<{
+      level_code: string;
+      level_name: string;
+      is_official_grade: boolean;
+      items: { id: string; full_sentence: string; sentence_with_blank: string; answer: string; hint_es: string }[];
+    }>,
+  logActivity: (body: { kind: "vocabulary" | "listening" | "challenge"; topic?: string }) =>
+    api("/practice/activity", { method: "POST", body, auth: true }) as Promise<{
+      ok: boolean;
+      exercises_completed: number;
+      challenges_completed: number;
+    }>,
+  teacherSummary: () =>
+    api("/practice/teacher/summary", { auth: true }) as Promise<{
+      window_days: number;
+      items: {
+        student_id: number;
+        student_name: string;
+        student_email: string;
+        level_code: string;
+        messages_7d: number;
+        voice_turns_7d: number;
+        challenges_7d: number;
+        exercises_7d: number;
+        active_days_7d: number;
+        last_practice_date: string | null;
+        recent_topics: string[];
+        frequent_corrections: string[];
+      }[];
+    }>,
+};
+
+
+// Fase 2 — Soporte público sin autenticación (/soporte)
+export const supportApi = {
+  submitPublic: (body: {
+    full_name: string;
+    contact_email: string;
+    phone?: string;
+    account_email?: string;
+    category: "lost_email" | "login_issue" | "other";
+    message: string;
+  }) =>
+    api("/support/public", { method: "POST", body }) as Promise<{
+      ok: boolean;
+      ticket_id: string;
+      email_notified: boolean;
+      message: string;
+    }>,
+};

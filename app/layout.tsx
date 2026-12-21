@@ -11,7 +11,7 @@ const baseMetadata: Metadata = {
     default: "Clases de Inglés en Santo Domingo | Dorismon Language Institute",
     template: "%s · Dorismon Language Institute",
   },
-  description: "Aprende inglés en Santo Domingo con Dorismon Language Institute. Clases online y presenciales para niños, jóvenes y adultos. Profesores certificados, certificación CEFR. Reserva tu clase de prueba gratis.",
+  description: "Aprende inglés en Santo Domingo con Dorismon Language Institute. Clases online, presenciales o híbridas para niños, jóvenes y adultos. Profesores certificados, certificación CEFR. Reserva tu clase de prueba gratis.",
   keywords: ["clases de inglés Santo Domingo", "inglés República Dominicana", "academia de inglés", "curso de inglés online", "inglés presencial Santo Domingo", "Dorismon", "Language Institute", "certificación inglés CEFR", "clase de prueba gratis inglés"],
   authors: [{ name: "Dorismon Language Institute" }],
   alternates: {
@@ -30,7 +30,7 @@ const baseMetadata: Metadata = {
   },
   openGraph: {
     title: "Clases de Inglés en Santo Domingo | Dorismon Language Institute",
-    description: "Clases online y presenciales con profesores certificados. Reserva tu clase de prueba gratis.",
+    description: "Clases online, presenciales o híbridas con profesores certificados. Reserva tu clase de prueba gratis.",
     type: "website",
     locale: "es_DO",
     url: "https://dorismon.com",
@@ -47,7 +47,7 @@ const baseMetadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Clases de Inglés en Santo Domingo | Dorismon",
-    description: "Clases online y presenciales con profesores certificados. Reserva tu clase de prueba gratis.",
+    description: "Clases online, presenciales o híbridas con profesores certificados. Reserva tu clase de prueba gratis.",
     images: ["/icons/icon-512.png"],
   },
   robots: {

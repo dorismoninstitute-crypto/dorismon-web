@@ -19,6 +19,7 @@ export default function AdminEnrollmentsPage() {
   const [suggestedTeachers, setSuggestedTeachers] = useState<any[]>([]);
   const [filter, setFilter] = useState<"all" | "noteacher" | "active">("all");
   const [search, setSearch] = useState("");
+  const [duplicates, setDuplicates] = useState<any[]>([]);
 
   const [form, setForm] = useState({
     student_id: "", course_id: "", level_id: "", teacher_id: "", plan_id: "", modality: "online",
@@ -32,6 +33,13 @@ export default function AdminEnrollmentsPage() {
       .catch(e => { setErr(e.message); setLoading(false); });
   };
   useEffect(() => { load(); }, []);
+  // Solo lectura: si la API aún no tiene el endpoint o falla, no mostramos nada ni rompemos la página.
+  const loadDuplicates = () => {
+    adminApi.enrollmentDuplicates()
+      .then(d => setDuplicates(safeArray(d?.items)))
+      .catch(() => setDuplicates([]));
+  };
+  useEffect(() => { loadDuplicates(); }, []);
 
   const loadDropdowns = async () => {
     try {
@@ -97,6 +105,7 @@ export default function AdminEnrollmentsPage() {
       showToast("success", "Estudiante inscrito");
       setShow(false);
       load();
+      loadDuplicates();
     } catch (e: any) { showToast("error", e.message); }
   };
 
@@ -120,6 +129,7 @@ export default function AdminEnrollmentsPage() {
       await adminEdit.deleteEnrollment(id);
       showToast("info", "Inscripción desactivada");
       load();
+      loadDuplicates();
     } catch (e: any) { showToast("error", e.message); }
   };
 
@@ -135,6 +145,39 @@ export default function AdminEnrollmentsPage() {
         subtitle={`${items.length} inscripciones`}
         action={<Button onClick={openCreate}>+ Inscribir estudiante</Button>}
       />
+
+      {duplicates.length > 0 && (
+        <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+          <div className="flex items-start gap-3">
+            <span className="text-xl leading-none" aria-hidden="true">⚠️</span>
+            <div className="flex-1 min-w-0">
+              <p className="font-bold">
+                {duplicates.length === 1
+                  ? "Hay 1 caso de inscripción duplicada para revisar"
+                  : `Hay ${duplicates.length} casos de inscripciones duplicadas para revisar`}
+              </p>
+              <p className="mt-1 text-xs sm:text-sm text-amber-900">
+                Es el mismo estudiante con más de una inscripción activa en el mismo curso y nivel.
+                Revisa cada caso manualmente; el sistema no borra ni cambia nada automáticamente.
+                Si una inscripción sobra, puedes desactivarla desde la lista de abajo con «Desactivar».
+              </p>
+              <ul className="mt-3 space-y-1.5">
+                {duplicates.map((d: any) => (
+                  <li
+                    key={`${d.student_id}-${d.course_id}-${d.level_id}`}
+                    className="rounded-lg border border-amber-200 bg-white/70 px-3 py-2 text-xs sm:text-sm break-words"
+                  >
+                    <span className="font-bold">{d.student_name || "Estudiante"}</span>
+                    {d.student_email && <span className="text-amber-900"> · {d.student_email}</span>}
+                    <span> · {d.course_name} · Nivel {d.level_code}</span>
+                    <span className="font-semibold"> · {d.count} inscripciones activas</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* V1.5.1: Filtros + acción auto-asignar */}
       <Card className="mb-4">
