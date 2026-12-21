@@ -201,7 +201,7 @@ export default function TeacherIncomePage() {
         <CardBody>
           <h4 className="font-bold text-blue-900 text-sm mb-2">📌 Cómo se calculan tus ingresos</h4>
           <ul className="text-xs text-blue-800 space-y-1">
-            <li>✅ Solo se contabilizan clases con asistencia <strong>tomada por vos</strong></li>
+            <li>✅ Solo se contabilizan clases con asistencia <strong>tomada por ti</strong></li>
             <li>✅ La clase debe haber <strong>terminado</strong> (pasó la hora de fin)</li>
             <li>❌ Las clases canceladas NO se pagan</li>
             <li>📅 El corte es mensual. El admin procesa los pagos al inicio del mes siguiente</li>

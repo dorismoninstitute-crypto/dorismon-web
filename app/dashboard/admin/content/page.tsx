@@ -418,7 +418,7 @@ export default function AdminContentPage() {
         onClose={() => setShowTemplateConfirm(false)}
         onConfirm={loadTemplate}
         title="¿Cargar plantilla de módulos?"
-        message="Se van a crear 5 módulos pre-hechos por cada nivel VACÍO (con descripción y objetivos CEFR), más 2 lecciones de ejemplo en cada módulo. Los niveles que ya tengan contenido NO se tocan. Vos los editás después como quieras."
+        message="Se van a crear 5 módulos pre-hechos por cada nivel VACÍO (con descripción y objetivos CEFR), más 2 lecciones de ejemplo en cada módulo. Los niveles que ya tengan contenido NO se tocan. Tú los editas después como quieras."
         confirmLabel={loadingTemplate ? "Cargando..." : "Sí, cargar plantilla"}
         confirmVariant="primary"
       />

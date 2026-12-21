@@ -84,10 +84,16 @@ const teacherGroups = [
  * de aquí cambia una llamada a la API ni un permiso.
  */
 const adminGroups = [
-  { section: null, items: [
+  { section: "Inicio", items: [
     { href: "/dashboard/admin", label: "Inicio", Icon: BarChart3 },
   ]},
-  { section: "Operación académica", items: [
+  { section: "Personas", items: [
+    { href: "/dashboard/admin/por-inscribir", label: "Por inscribir", Icon: Target },
+    { href: "/dashboard/admin/students-by-teacher", label: "Estudiantes", Icon: Users },
+    { href: "/dashboard/admin/enrollments", label: "Inscripciones", Icon: ClipboardList },
+    { href: "/dashboard/admin/users", label: "Usuarios", Icon: Users },
+  ]},
+  { section: "Clases", items: [
     { href: "/dashboard/admin/sessions", label: "Clases", Icon: Calendar },
     { href: "/dashboard/admin/grabaciones", label: "Grabaciones", Icon: Video },  // GATE 6H-B
     { href: "/dashboard/admin/groups", label: "Grupos y horarios", Icon: Users },
@@ -96,13 +102,6 @@ const adminGroups = [
     { href: "/dashboard/admin/makeups", label: "Reposiciones", Icon: Repeat },
     { href: "/dashboard/admin/events", label: "Eventos", Icon: Ticket },
     { href: "/dashboard/admin/branches", label: "Sedes y aulas", Icon: MapPin },
-  ]},
-  { section: "Personas", items: [
-    { href: "/dashboard/admin/students-by-teacher", label: "Estudiantes", Icon: Users },
-    { href: "/dashboard/admin/enrollments", label: "Inscripciones", Icon: ClipboardList },
-    { href: "/dashboard/admin/placement-results", label: "Placement", Icon: Target },
-    { href: "/dashboard/admin/trial-classes", label: "Clases de prueba", Icon: Sparkles },
-    { href: "/dashboard/admin/users", label: "Usuarios", Icon: Users },
   ]},
   { section: "Académico", items: [
     { href: "/dashboard/admin/courses", label: "Cursos", Icon: BookOpen },

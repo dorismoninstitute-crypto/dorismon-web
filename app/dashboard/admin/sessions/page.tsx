@@ -32,7 +32,7 @@ export default function AdminSessionsPage() {
   const [showEvent, setShowEvent] = useState(false);
   const [eventForm, setEventForm] = useState<any>({
     title: "", description: "", date: "", time: "", duration_min: 90,
-    modality: "hibrida", teacher_id: "", meeting_url: "", branch_id: "", capacity: 30, video_provider: "meet",
+    modality: "hibrida", teacher_id: "", meeting_url: "", branch_id: "", capacity: 30, video_provider: "dorismon",
   });
   const [eventSaving, setEventSaving] = useState(false);
   const [seriesList, setSeriesList] = useState<any[]>([]);  // V1.7
@@ -94,15 +94,17 @@ export default function AdminSessionsPage() {
     name: "", course_id: "", level_id: "", teacher_id: "",
     days_of_week: [], start_time_hhmm: "19:00", duration_min: 90,
     start_date: "", end_date: "", num_classes: "", end_type: "num_classes",
-    modality: "online", meeting_url: "", capacity: 15, video_provider: "meet",
+    modality: "online", meeting_url: "", capacity: 15, video_provider: "dorismon",
     branch_id: "", classroom_id: "",
   });
   const [seriesClassrooms, setSeriesClassrooms] = useState<any[]>([]);
   const [privateForm, setPrivateForm] = useState<any>({
     student_id: "", teacher_id: "", course_id: "", level_id: "",
     title: "", starts_at: "", duration_min: 60,
-    modality: "online", meeting_url: "", counts_for_progress: false, video_provider: "meet",
+    modality: "online", meeting_url: "", counts_for_progress: false, video_provider: "dorismon",
+    branch_id: "", classroom_id: "",
   });
+  const [privateClassrooms, setPrivateClassrooms] = useState<any[]>([]);
   const [confirmDeleteSeries, setConfirmDeleteSeries] = useState<any>(null);
   const [msg, setMsg] = useState("");
   const [editing, setEditing] = useState<any>(null);
@@ -489,7 +491,7 @@ export default function AdminSessionsPage() {
     teacher_id: "", course_id: "", level_id: "", module_id: "",
     title: "", description: "", modality: "online",
     starts_at: "", duration_min: 90,
-    meeting_url: "", branch_id: "", classroom_id: "", video_provider: "meet",
+    meeting_url: "", branch_id: "", classroom_id: "", video_provider: "dorismon",
     capacity: 12,
     is_open_event: false,
     series_id: "",   // V3.9.65: si la clase suelta pertenece a un grupo
@@ -537,14 +539,16 @@ export default function AdminSessionsPage() {
   // V1.7: Abrir modal de clase privada
   const openPrivate = async () => {
     try {
-      const [ts, cs, us] = await Promise.all([
+      const [ts, cs, us, bs] = await Promise.all([
         adminHelpers.teachers().catch(() => []),
         adminApi.courses().catch(() => []),
         adminApi.users({ page: 1, limit: 500, role: "student" }).catch(() => ({ items: [] })),
+        adminApi.branches().catch(() => []),
       ]);
       setTeachers(safeArray(ts));
       setCourses(safeArray(cs));
       setStudentsList(safeArray((us as any).items));
+      setBranches(safeArray(bs));
       setShowMenu(false);
       setShowPrivate(true);
     } catch (e: any) { showToast("error", "Error al cargar: " + e.message); }
@@ -630,6 +634,10 @@ export default function AdminSessionsPage() {
       showToast("error", "Completa todos los campos requeridos");
       return;
     }
+    if ((privateForm.modality === "presencial" || privateForm.modality === "hibrida") && !privateForm.branch_id) {
+      showToast("error", "Selecciona la sede para una clase presencial o híbrida");
+      return;
+    }
     try {
       const body = {
         student_id: privateForm.student_id,
@@ -642,6 +650,8 @@ export default function AdminSessionsPage() {
         modality: privateForm.modality,
         meeting_url: privateForm.meeting_url || null,
         video_provider: privateForm.video_provider,  // V3.9.32
+        branch_id: privateForm.branch_id ? parseInt(privateForm.branch_id) : null,
+        classroom_id: privateForm.classroom_id ? parseInt(privateForm.classroom_id) : null,
         counts_for_progress: privateForm.counts_for_progress,
       };
       await adminPrivateClasses.create(body);
@@ -804,7 +814,7 @@ export default function AdminSessionsPage() {
         teacher_id: "", course_id: "", level_id: "", module_id: "",
         title: "", description: "", modality: "online",
         starts_at: "", duration_min: 90,
-        meeting_url: "", branch_id: "", classroom_id: "", capacity: 12, video_provider: "meet",
+        meeting_url: "", branch_id: "", classroom_id: "", capacity: 12, video_provider: "dorismon",
         is_open_event: false,
         series_id: "",
       });
@@ -1162,11 +1172,13 @@ export default function AdminSessionsPage() {
                 label={
                   form.video_provider === "dorismon"
                     ? "Enlace de respaldo (recomendado, por si falla la conexión)"
-                    : `URL de Zoom/Meet/Teams ${form.modality === "online" ? "*" : "(híbrida *)"}`
+                    : form.modality === "hibrida"
+                      ? "URL de Zoom/Meet/Teams (híbrida)"
+                      : "URL de Zoom/Meet/Teams"
                 }
                 value={form.meeting_url}
                 onChange={(v: string) => setForm({ ...form, meeting_url: v })}
-                required={form.modality === "online" && form.video_provider !== "dorismon"}
+                required={form.video_provider !== "dorismon"}
               />
               {form.video_provider === "dorismon" ? (
                 <p className="text-xs text-slate-500 bg-amber-50 border border-amber-100 rounded-lg p-2.5">
@@ -1896,6 +1908,37 @@ export default function AdminSessionsPage() {
             </>
           )}
 
+          {(privateForm.modality === "presencial" || privateForm.modality === "hibrida") && (
+            <div className="grid md:grid-cols-2 gap-3">
+              <Select
+                label="Sede *"
+                value={privateForm.branch_id}
+                onChange={async (e: any) => {
+                  const b = e.target.value;
+                  setPrivateForm({ ...privateForm, branch_id: b, classroom_id: "" });
+                  if (b) {
+                    try { setPrivateClassrooms(safeArray(await adminApi.classrooms(Number(b)))); }
+                    catch { setPrivateClassrooms([]); }
+                  } else {
+                    setPrivateClassrooms([]);
+                  }
+                }}
+              >
+                <option value="">Seleccionar sede...</option>
+                {branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+              </Select>
+              <Select
+                label="Aula"
+                value={privateForm.classroom_id}
+                onChange={(e: any) => setPrivateForm({ ...privateForm, classroom_id: e.target.value })}
+                disabled={!privateClassrooms.length}
+              >
+                <option value="">{privateClassrooms.length ? "Seleccionar..." : "Sede primero"}</option>
+                {privateClassrooms.map(r => <option key={r.id} value={r.id}>{r.name} (cap. {r.capacity})</option>)}
+              </Select>
+            </div>
+          )}
+
           <label className="flex items-start gap-2 cursor-pointer p-3 bg-slate-50 rounded-lg">
             <input
               type="checkbox"
@@ -1906,13 +1949,13 @@ export default function AdminSessionsPage() {
             <div className="flex-1">
               <p className="text-sm font-semibold">Cuenta para el progreso CEFR</p>
               <p className="text-xs text-slate-500">
-                Si marcás esto, la asistencia avanza el módulo en la ruta del estudiante. Si NO marcás, es solo refuerzo.
+                Si marcas esto, la asistencia avanza el módulo en la ruta del estudiante. Si NO marcas, es solo refuerzo.
               </p>
             </div>
           </label>
 
           <div className="bg-violet-50 border border-violet-200 rounded-lg p-3 text-xs text-violet-900">
-            💡 Solo este estudiante verá la clase. Para cobrar adicional, registralo en Pagos manualmente.
+            💡 Solo este estudiante verá la clase. Para cobrar adicional, regístralo en Pagos manualmente.
           </div>
 
           <Button onClick={submitPrivate} className="w-full" size="lg">

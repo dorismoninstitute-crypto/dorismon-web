@@ -32,6 +32,7 @@ function CheckoutInner() {
   const [step, setStep] = useState<1 | 2 | 3>(1);  // 1: elegir plan, 2: instrucciones, 3: subir comprobante
   const [showComingSoon, setShowComingSoon] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [submitErr, setSubmitErr] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [form, setForm] = useState({
@@ -40,10 +41,32 @@ function CheckoutInner() {
     reference_number: "",
     amount: 0,
     method: "bank_transfer",
+    payment_kind: "nueva" as "nueva" | "renovacion",
     modality: "online",
     voucher_url: "",
     student_notes: "",
   });
+
+  const getAllowedModalities = (plan: any): string[] => {
+    if (!plan) return ["online"];
+    if (Array.isArray(plan.allowed_modalities) && plan.allowed_modalities.length > 0) {
+      return plan.allowed_modalities;
+    }
+    const found: string[] = [];
+    for (const f of safeArray(plan.features)) {
+      if (f && f.is_included === false) continue;
+      const txt = String(f?.feature || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      if (!txt.includes("modalidad")) continue;
+      if (txt.includes("online") && !found.includes("online")) found.push("online");
+      if (txt.includes("presencial") && !found.includes("presencial")) found.push("presencial");
+      if (txt.includes("hibrid") && !found.includes("hibrida")) found.push("hibrida");
+    }
+    if (found.length > 0) return found;
+    const code = String(plan.code || "").toLowerCase();
+    if (code === "starter") return ["online"];
+    if (code === "professional") return ["online", "hibrida"];
+    return ["online", "presencial", "hibrida"];
+  };
 
   useEffect(() => {
     Promise.all([
@@ -57,8 +80,13 @@ function CheckoutInner() {
         if (planIdFromUrl) {
           const found = list.find((x: any) => String(x.id) === planIdFromUrl);
           if (found) {
+            const allowed = getAllowedModalities(found);
             setSelectedPlan(found);
-            setForm(f => ({ ...f, amount: parseFloat(found.price) }));
+            setForm(f => ({
+              ...f,
+              amount: parseFloat(found.price),
+              modality: allowed.includes(f.modality) ? f.modality : allowed[0],
+            }));
             setStep(2);
           }
         }
@@ -68,8 +96,14 @@ function CheckoutInner() {
   }, [planIdFromUrl]);
 
   const selectPlan = (plan: any) => {
+    const allowed = getAllowedModalities(plan);
     setSelectedPlan(plan);
-    setForm({ ...form, amount: parseFloat(plan.price) });
+    setSubmitErr("");
+    setForm({
+      ...form,
+      amount: parseFloat(plan.price),
+      modality: allowed.includes(form.modality) ? form.modality : allowed[0],
+    });
     setStep(2);
   };
 
@@ -98,28 +132,34 @@ function CheckoutInner() {
   };
 
   const submit = async () => {
+    setSubmitErr("");
     if (!selectedPlan) { showToast("error", "Selecciona un plan"); return; }
-    if (!form.bank_origin || !form.payment_date || !form.reference_number || !form.voucher_url) {
-      showToast("error", "Completa todos los campos y sube el comprobante");
+    if (!form.bank_origin || !form.payment_date || !form.reference_number.trim() || !form.voucher_url) {
+      const m = "Completa todos los campos y sube el comprobante";
+      setSubmitErr(m);
+      showToast("error", m);
       return;
     }
     setSubmitting(true);
     try {
       await studentPayments.submitProof({
         plan_id: selectedPlan.id,
-        amount: form.amount,
+        amount: parseFloat(selectedPlan.price),
         payment_date: form.payment_date,
-        reference_number: form.reference_number,
+        reference_number: form.reference_number.trim(),
         voucher_url: form.voucher_url,
         bank_origin: form.bank_origin,
         method: form.method,
+        payment_kind: form.payment_kind,
         modality: form.modality,
         student_notes: form.student_notes,
       });
       // Redirigir a confirmación
       router.push("/checkout/confirmation");
     } catch (e: any) {
-      showToast("error", e.message);
+      const msg = e?.message || "No se pudo enviar el comprobante. Verifica los datos e inténtalo de nuevo.";
+      setSubmitErr(msg);
+      showToast("error", msg);
     } finally {
       setSubmitting(false);
     }
@@ -324,6 +364,38 @@ function CheckoutInner() {
                     {BANKS_RD.map(b => <option key={b} value={b}>{b}</option>)}
                   </Select>
 
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">
+                      Tipo de pago *
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setForm({ ...form, payment_kind: "nueva" })}
+                        className={
+                          "p-2.5 rounded-lg border-2 text-sm font-semibold transition text-left " +
+                          (form.payment_kind === "nueva"
+                            ? "border-brand-600 bg-brand-50 text-brand-900"
+                            : "border-slate-200 bg-white text-slate-600 hover:border-slate-300")
+                        }
+                      >
+                        🆕 Inscripción nueva
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setForm({ ...form, payment_kind: "renovacion" })}
+                        className={
+                          "p-2.5 rounded-lg border-2 text-sm font-semibold transition text-left " +
+                          (form.payment_kind === "renovacion"
+                            ? "border-brand-600 bg-brand-50 text-brand-900"
+                            : "border-slate-200 bg-white text-slate-600 hover:border-slate-300")
+                        }
+                      >
+                        🔄 Renovación mensual
+                      </button>
+                    </div>
+                  </div>
+
                   <div className="grid md:grid-cols-2 gap-3">
                     <Input
                       label="Fecha del pago *"
@@ -331,29 +403,37 @@ function CheckoutInner() {
                       value={form.payment_date}
                       onChange={(e: any) => setForm({ ...form, payment_date: e.target.value })}
                     />
-                    <Input
-                      label="Monto enviado (RD$) *"
-                      type="number"
-                      value={form.amount}
-                      onChange={(e: any) => setForm({ ...form, amount: parseFloat(e.target.value) || 0 })}
-                    />
+                    <div>
+                      <Input
+                        label="Monto enviado (RD$) *"
+                        type="number"
+                        value={selectedPlan ? parseFloat(selectedPlan.price) : form.amount}
+                        readOnly
+                        disabled
+                      />
+                      <p className="text-[11px] text-slate-500 mt-1">
+                        Monto fijo según el plan elegido.
+                      </p>
+                    </div>
                   </div>
 
                   <Input
                     label="Número de referencia / transacción *"
                     value={form.reference_number}
-                    onChange={(e: any) => setForm({ ...form, reference_number: e.target.value })}
+                    onChange={(e: any) => { setSubmitErr(""); setForm({ ...form, reference_number: e.target.value }); }}
                     placeholder="Ej: TXN-12345 o el número de tu transferencia"
                   />
 
                   <Select
-                    label="Modalidad preferida *"
+                    label="Modalidad incluida en tu plan *"
                     value={form.modality}
                     onChange={(e: any) => setForm({ ...form, modality: e.target.value })}
                   >
-                    <option value="online">💻 Online</option>
-                    <option value="presencial">🏫 Presencial</option>
-                    <option value="hibrida">🔄 Híbrida</option>
+                    {getAllowedModalities(selectedPlan).map((m) => (
+                      <option key={m} value={m}>
+                        {m === "online" ? "💻 Online" : m === "presencial" ? "🏫 Presencial" : "🔄 Híbrida"}
+                      </option>
+                    ))}
                   </Select>
 
                   {/* Upload comprobante */}
@@ -400,6 +480,13 @@ function CheckoutInner() {
                     />
                   </div>
                 </div>
+
+                {submitErr && (
+                  <div className="mt-4 p-3 rounded-lg bg-red-50 border border-red-200 flex items-start gap-2 text-sm text-red-800">
+                    <AlertCircle size={18} className="text-red-600 flex-shrink-0 mt-0.5" />
+                    <span>{submitErr}</span>
+                  </div>
+                )}
 
                 <div className="flex gap-2 mt-5">
                   <Button variant="outline" onClick={() => setStep(2)} className="flex-1">
