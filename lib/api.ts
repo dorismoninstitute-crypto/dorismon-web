@@ -399,6 +399,23 @@ export const adminApi = {
     api(`/admin/enrollments${studentId ? `?student_id=${studentId}` : ""}`, { auth: true }),
   createEnrollment: (body: any) =>
     api("/admin/enrollments", { method: "POST", body, auth: true }),
+  // Fase 2: inscripciones activas duplicadas (solo lectura, para revisión manual del admin)
+  enrollmentDuplicates: () =>
+    api("/admin/enrollments/duplicates", { auth: true }) as Promise<{
+      count: number;
+      read_only: boolean;
+      items: {
+        student_id: string;
+        student_name: string;
+        student_email: string;
+        course_id: number;
+        course_name: string;
+        level_id: number;
+        level_code: string;
+        count: number;
+        enrollment_ids: string[];
+      }[];
+    }>,
   plans: () => api("/admin/plans", { auth: true }),
   createPlan: (body: any) => api("/admin/plans", { method: "POST", body, auth: true }),
   payments: () => api("/admin/payments", { auth: true }),
