@@ -6,6 +6,7 @@ import { studentApi, studentPayments, placement, progress, events, publicApi, sa
 import { LoadingScreen, ErrorBox, EmptyState, Card, CardBody, Badge, Button, showToast, CalendarButton, JoinClassButton, tieneEntradaOnline, ClassLocation } from "@/components/ui";
 import MiProgresoNivel from "@/components/MiProgresoNivel";  // V3.9.53
 import AvisosTelefono from "@/components/AvisosTelefono";  // V3.9.29
+import AvisoNotificaciones from "@/components/AvisoNotificaciones";
 import { aFecha, modalidadLegible, rangoHora, estadoClase, useAhora, dentroDeVentanaEntrada } from "@/components/ClaseProfesor";  // GATE 3 (mismas funciones de presentación que Gate 2)
 import {
   Calendar, FileText, CheckCircle2, Target, Trophy, TrendingUp,
@@ -197,6 +198,9 @@ export default function StudentDashboard() {
           )}
         </div>
       </div>
+
+      {/* Mejora clases de prueba: aviso visible para activar notificaciones del dispositivo */}
+      <AvisoNotificaciones className="mb-4" />
 
       {/* GATE 3 — Test de nivel pendiente: recordatorio, no bloqueo */}
       {placementPendiente && (

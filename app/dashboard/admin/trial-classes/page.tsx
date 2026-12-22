@@ -3,7 +3,35 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { adminTrialClasses, adminApi, safeArray } from "@/lib/api";
 import { LoadingScreen, ErrorBox, PageHeader, Card, CardBody, Badge, Button, Modal, Input, Select, showToast } from "@/components/ui";
-import { Gift, Calendar, User as UserIcon, GraduationCap } from "lucide-react";
+import { Gift, Calendar, User as UserIcon, GraduationCap, MessageCircle, Phone } from "lucide-react";
+import SelectorVideo from "@/components/SelectorVideo";
+import { enlaceWhatsApp, mensajeWhatsAppPrueba, normalizarTelefonoWA } from "@/lib/whatsapp";
+
+function BotonWhatsApp({ t }: { t: any }) {
+  const texto =
+    t.status === "scheduled" ? "Avisar por WhatsApp"
+    : t.status === "no_show" && t.reschedule_requested ? "Responder por WhatsApp"
+    : "Escribir por WhatsApp";
+  const sinTel = !normalizarTelefonoWA(t.student_phone);
+  return (
+    <div className="inline-flex flex-col items-start gap-0.5">
+      <a
+        href={enlaceWhatsApp(t.student_phone, mensajeWhatsAppPrueba(t))}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-3 py-1.5 rounded-lg shadow-sm transition"
+        title={sinTel ? "Sin teléfono guardado: elige el contacto en WhatsApp" : `WhatsApp: ${t.student_phone}`}
+      >
+        <MessageCircle size={15} /> {texto}
+      </a>
+      {sinTel ? (
+        <span className="text-[11px] text-slate-400">Sin teléfono guardado</span>
+      ) : (
+        <span className="text-[11px] text-slate-500 inline-flex items-center gap-1"><Phone size={10} /> {t.student_phone}</span>
+      )}
+    </div>
+  );
+}
 
 export default function AdminTrialClassesPage() {
   const [trials, setTrials] = useState<any[]>([]);
@@ -11,7 +39,8 @@ export default function AdminTrialClassesPage() {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
   const [scheduling, setScheduling] = useState<any>(null);
-  const [form, setForm] = useState({ teacher_id: "", date: "", time: "", meeting_url: "" });
+  const [form, setForm] = useState({ teacher_id: "", date: "", time: "", meeting_url: "", video_provider: "dorismon" });
+  const formVacio = { teacher_id: "", date: "", time: "", meeting_url: "", video_provider: "dorismon" };
   const [filter, setFilter] = useState<"pending" | "all">("pending");
   const [saving, setSaving] = useState(false);
 
@@ -47,6 +76,16 @@ export default function AdminTrialClassesPage() {
       showToast("error", "Completa profesor, fecha y hora");
       return;
     }
+    const usaExterno = scheduling?.modality !== "presencial" && form.video_provider === "meet";
+    const enlace = form.meeting_url.trim();
+    if (usaExterno && !enlace) {
+      showToast("error", "Pega el enlace de Zoom o Google Meet");
+      return;
+    }
+    if (usaExterno && !enlace.toLowerCase().startsWith("https://")) {
+      showToast("error", "El enlace debe empezar con https://");
+      return;
+    }
     if (saving) return;  // V3.0.5: evitar doble click
     setSaving(true);
     try {
@@ -54,12 +93,12 @@ export default function AdminTrialClassesPage() {
       await adminTrialClasses.schedule(scheduling.id, {
         teacher_id: form.teacher_id,
         scheduled_at: isoStr,
-        video_provider: "dorismon",
-        meeting_url: form.meeting_url || undefined,
+        video_provider: usaExterno ? "meet" : "dorismon",
+        ...(usaExterno ? { meeting_url: enlace } : {}),
       });
       showToast("success", "✓ Clase de prueba agendada");
       setScheduling(null);
-      setForm({ teacher_id: "", date: "", time: "", meeting_url: "" });
+      setForm(formVacio);
       load();
     } catch (e: any) { showToast("error", e.message); }
     finally { setSaving(false); }
@@ -157,18 +196,24 @@ export default function AdminTrialClassesPage() {
                     )}
 
                     {t.status === "requested" && (
-                      <Button size="sm" onClick={() => { setScheduling(t); setForm({ teacher_id: "", date: "", time: "", meeting_url: "" }); }}>
-                        <Calendar size={14} className="mr-1" /> Agendar clase
-                      </Button>
+                      <div className="flex items-start gap-2 flex-wrap">
+                        <Button size="sm" onClick={() => { setScheduling(t); setForm(formVacio); }}>
+                          <Calendar size={14} className="mr-1" /> Agendar clase
+                        </Button>
+                        <BotonWhatsApp t={t} />
+                      </div>
                     )}
                     {t.status === "no_show" && t.reschedule_requested && (
                       <div className="bg-amber-50 border border-amber-200 rounded-lg p-2 mt-1">
                         <p className="text-xs text-amber-800 mb-2">
                           🔄 Este estudiante no asistió y pidió reagendar su clase de prueba.
                         </p>
-                        <Button size="sm" onClick={() => { setScheduling(t); setForm({ teacher_id: "", date: "", time: "", meeting_url: "" }); }}>
-                          <Calendar size={14} className="mr-1" /> Reagendar clase
-                        </Button>
+                        <div className="flex items-start gap-2 flex-wrap">
+                          <Button size="sm" onClick={() => { setScheduling(t); setForm(formVacio); }}>
+                            <Calendar size={14} className="mr-1" /> Reagendar clase
+                          </Button>
+                          <BotonWhatsApp t={t} />
+                        </div>
                       </div>
                     )}
                     {t.status === "scheduled" && (
@@ -176,7 +221,13 @@ export default function AdminTrialClassesPage() {
                         <p className="text-xs text-slate-700">
                           <Calendar size={12} className="inline mr-1" />
                           Programada: {new Date(t.scheduled_at).toLocaleString("es-DO")}
+                          {t.modality !== "presencial" && t.video_provider && (
+                            <span className="ml-2 inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-100">
+                              {t.video_provider === "dorismon" ? "🎥 Video de Dorismon" : "🔗 Enlace externo"}
+                            </span>
+                          )}
                         </p>
+                        <BotonWhatsApp t={t} />
                         {/* V3.9.10: cerrar la prueba marcando si asistió */}
                         <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
                           <p className="text-xs text-slate-600 mb-2">¿Cómo terminó la clase de prueba?</p>
@@ -247,16 +298,42 @@ export default function AdminTrialClassesPage() {
               onChange={(e: any) => setForm({ ...form, time: e.target.value })}
             />
 
-            <Input
-              type="url"
-              label="Link de la clase (Zoom/Meet)"
-              placeholder="https://meet.google.com/..."
-              value={form.meeting_url}
-              onChange={(e: any) => setForm({ ...form, meeting_url: e.target.value })}
-            />
-            <p className="text-xs text-slate-500 -mt-2 mb-2">
-              💡 Para clases online, pega aquí el enlace. El estudiante lo verá en su calendario y recibirá por email.
-            </p>
+            {scheduling?.modality === "presencial" ? (
+              <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+                🏫 Clase presencial: el estudiante asiste a la sede.
+              </p>
+            ) : (
+              <div>
+                <SelectorVideo
+                  value={form.video_provider}
+                  onChange={(v: string) => setForm({ ...form, video_provider: v })}
+                  compacto
+                  tituloDorismon="🎥 Video de Dorismon (sin descargar apps)"
+                  tituloExterno="🔗 Enlace externo (Zoom / Meet)"
+                  textoDorismon="Sin descargar apps: el estudiante entra desde el navegador."
+                  textoExterno="Zoom, Google Meet o Teams."
+                  mostrarNotaRespaldo={false}
+                />
+                {form.video_provider === "dorismon" ? (
+                  <p className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-100 rounded-lg p-2.5 -mt-1 mb-2">
+                    ✅ El estudiante entra directo desde el navegador en <strong>Mi calendario</strong>, sin descargar Zoom ni Google Meet.
+                  </p>
+                ) : (
+                  <div className="mb-2">
+                    <Input
+                      type="url"
+                      label="Enlace de Zoom / Google Meet *"
+                      placeholder="https://meet.google.com/..."
+                      value={form.meeting_url}
+                      onChange={(e: any) => setForm({ ...form, meeting_url: e.target.value })}
+                    />
+                    <p className="text-xs text-slate-500 mt-1">
+                      El estudiante lo verá en su calendario y lo recibirá por email.
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
 
             <Button onClick={schedule} className="w-full" size="lg" loading={saving} disabled={saving}>
               <Calendar size={16} className="mr-2" />

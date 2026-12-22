@@ -1,0 +1,81 @@
+// Mejora clases de prueba — enlaces de WhatsApp en 1 clic (wa.me).
+
+/** Deja solo dígitos y agrega el código 1 a números dominicanos de 10 dígitos. */
+export function normalizarTelefonoWA(phone?: string | null): string | null {
+  if (!phone) return null;
+  let d = String(phone).replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.length === 10 && /^(809|829|849)/.test(d)) d = "1" + d;
+  if (d.length < 8) return null;
+  return d;
+}
+
+/** Enlace wa.me. Sin teléfono guardado, abre WhatsApp para elegir el contacto. */
+export function enlaceWhatsApp(phone: string | null | undefined, texto: string): string {
+  const d = normalizarTelefonoWA(phone);
+  const q = encodeURIComponent(texto);
+  return d ? "https://wa.me/" + d + "?text=" + q : "https://wa.me/?text=" + q;
+}
+
+const ZONA_RD = "America/Santo_Domingo";
+
+export function fechaHoraRD(iso?: string | null): { fecha: string; hora: string } | null {
+  if (!iso) return null;
+  // Si el backend manda la hora sin zona, asumimos UTC.
+  const tieneZona = /Z$|[+-]\d{2}:?\d{2}$/.test(iso);
+  const d = new Date(tieneZona ? iso : iso + "Z");
+  if (isNaN(d.getTime())) return null;
+  const fecha = d.toLocaleDateString("es-DO", {
+    weekday: "long", day: "numeric", month: "long", timeZone: ZONA_RD,
+  });
+  const hora = d.toLocaleTimeString("es-DO", {
+    hour: "numeric", minute: "2-digit", hour12: true, timeZone: ZONA_RD,
+  });
+  return { fecha, hora };
+}
+
+/** Mensaje listo para enviar según el estado de la clase de prueba. */
+export function mensajeWhatsAppPrueba(t: any): string {
+  const nombre = (t?.student_name || "").trim().split(/\s+/)[0] || "";
+  const saludo = "¡Hola" + (nombre ? " " + nombre : "") + "! 👋 Te escribimos de Dorismon Language Institute.";
+
+  if (t?.status === "scheduled") {
+    const fh = fechaHoraRD(t.scheduled_at);
+    const cuando = fh ? " para el " + fh.fecha + " a las " + fh.hora + " (hora de RD)" : "";
+    const lineas = [saludo, "", "✅ Tu clase de prueba GRATIS quedó agendada" + cuando + "."];
+    if (t.modality === "presencial") {
+      lineas.push("", "📍 Es presencial. Si tienes dudas sobre la ubicación, respóndenos por aquí.");
+    } else if (t.video_provider === "meet" && t.meeting_url) {
+      lineas.push("", "🔗 Entra a la clase con este enlace: " + t.meeting_url);
+      lineas.push("También la verás en dorismon.com → Mi calendario.");
+    } else {
+      lineas.push(
+        "",
+        "📲 Para entrar: abre dorismon.com, inicia sesión y ve a Mi calendario. Toca «Entrar» a la hora de tu clase.",
+        "No necesitas descargar Zoom ni Google Meet: funciona directo en el navegador.",
+      );
+    }
+    lineas.push("", "¿Tienes alguna pregunta? Respóndenos por aquí. ¡Te esperamos! 😊");
+    return lineas.join("\n");
+  }
+
+  if (t?.status === "no_show" && t?.reschedule_requested) {
+    return [
+      saludo,
+      "",
+      "🔄 Recibimos tu solicitud para reagendar tu clase de prueba GRATIS.",
+      "Pronto te confirmaremos la nueva fecha y hora. Puedes ver el estado en dorismon.com → Clase de prueba.",
+      "",
+      "¿Qué día y hora te quedan mejor?",
+    ].join("\n");
+  }
+
+  return [
+    saludo,
+    "",
+    "🎁 Recibimos tu solicitud de clase de prueba GRATIS.",
+    "Te avisaremos por aquí y por correo cuando quede agendada. Puedes ver el estado en dorismon.com → Clase de prueba.",
+    "",
+    "¡Gracias por tu interés! 😊",
+  ].join("\n");
+}
