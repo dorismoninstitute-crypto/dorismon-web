@@ -7,6 +7,7 @@ import { LoadingScreen, ErrorBox, EmptyState, Card, CardBody, Badge, Button, sho
 import MiProgresoNivel from "@/components/MiProgresoNivel";  // V3.9.53
 import AvisosTelefono from "@/components/AvisosTelefono";  // V3.9.29
 import AvisoNotificaciones from "@/components/AvisoNotificaciones";
+import { formatearFechaHoraLargaRD } from "@/lib/whatsapp";
 import { aFecha, modalidadLegible, rangoHora, estadoClase, useAhora, dentroDeVentanaEntrada } from "@/components/ClaseProfesor";  // GATE 3 (mismas funciones de presentación que Gate 2)
 import {
   Calendar, FileText, CheckCircle2, Target, Trophy, TrendingUp,
@@ -351,7 +352,7 @@ export default function StudentDashboard() {
               <div className="text-sm text-emerald-800 space-y-0.5 mb-3">
                 {trialInfo.teacher_name && <p><strong>👨‍🏫 Profesor:</strong> {trialInfo.teacher_name}</p>}
                 {trialInfo.scheduled_at && (
-                  <p><strong>📅 Fecha:</strong> {new Date(trialInfo.scheduled_at).toLocaleString("es", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hour12: true })}</p>
+                  <p><strong>📅 Fecha:</strong> {formatearFechaHoraLargaRD(trialInfo.scheduled_at)}</p>
                 )}
                 {trialInfo.modality && <p><strong>📍 Modalidad:</strong> {trialInfo.modality}</p>}
               </div>

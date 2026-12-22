@@ -79,3 +79,27 @@ export function mensajeWhatsAppPrueba(t: any): string {
     "¡Gracias por tu interés! 😊",
   ].join("\n");
 }
+
+/** Fecha y hora de una clase de prueba en hora de RD, igual en todas las pantallas.
+ *  Una fecha sin zona se asume UTC (misma regla que aFecha en el calendario). */
+export function formatearFechaHoraRD(iso?: string | null): string {
+  if (!iso) return "";
+  const tieneZona = /Z$|[+-]\d{2}:?\d{2}$/.test(iso);
+  const d = new Date(tieneZona ? iso : iso + "Z");
+  if (isNaN(d.getTime())) return "";
+  return d.toLocaleString("es-DO", {
+    day: "2-digit", month: "2-digit", year: "numeric",
+    hour: "2-digit", minute: "2-digit", hour12: true, timeZone: ZONA_RD,
+  });
+}
+
+export function formatearFechaHoraLargaRD(iso?: string | null): string {
+  if (!iso) return "";
+  const tieneZona = /Z$|[+-]\d{2}:?\d{2}$/.test(iso);
+  const d = new Date(tieneZona ? iso : iso + "Z");
+  if (isNaN(d.getTime())) return "";
+  return d.toLocaleString("es", {
+    weekday: "long", day: "numeric", month: "long",
+    hour: "2-digit", minute: "2-digit", hour12: true, timeZone: ZONA_RD,
+  });
+}

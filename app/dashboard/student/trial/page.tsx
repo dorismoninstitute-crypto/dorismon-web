@@ -5,6 +5,7 @@ import { studentPayments, studentApi, studentProfileApi } from "@/lib/api";
 import { LoadingScreen, ErrorBox, PageHeader, Card, CardBody, Badge, Button, Input, Select, showToast } from "@/components/ui";
 import { Gift, Calendar, CheckCircle2, Clock, User as UserIcon, Sparkles } from "lucide-react";
 import AvisoNotificaciones from "@/components/AvisoNotificaciones";
+import { formatearFechaHoraRD } from "@/lib/whatsapp";
 
 export default function StudentTrialPage() {
   const [trial, setTrial] = useState<any>(null);
@@ -96,7 +97,7 @@ export default function StudentTrialPage() {
                   <h2 className="font-black text-xl mb-2">✅ Tu clase está agendada</h2>
                   <div className="bg-emerald-50 border-l-4 border-emerald-400 p-4 rounded text-left max-w-md mx-auto my-4">
                     <p className="text-sm"><strong>Profesor:</strong> {trial.teacher_name}</p>
-                    <p className="text-sm"><strong>Fecha:</strong> {new Date(trial.scheduled_at).toLocaleString("es-DO")}</p>
+                    <p className="text-sm"><strong>Fecha:</strong> {formatearFechaHoraRD(trial.scheduled_at)}</p>
                     <p className="text-sm"><strong>Modalidad:</strong> {trial.modality}</p>
                   </div>
                   <Link href="/dashboard/student/calendar">

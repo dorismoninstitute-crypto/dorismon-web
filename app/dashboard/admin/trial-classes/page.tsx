@@ -5,7 +5,7 @@ import { adminTrialClasses, adminApi, safeArray } from "@/lib/api";
 import { LoadingScreen, ErrorBox, PageHeader, Card, CardBody, Badge, Button, Modal, Input, Select, showToast } from "@/components/ui";
 import { Gift, Calendar, User as UserIcon, GraduationCap, MessageCircle, Phone } from "lucide-react";
 import SelectorVideo from "@/components/SelectorVideo";
-import { enlaceWhatsApp, mensajeWhatsAppPrueba, normalizarTelefonoWA } from "@/lib/whatsapp";
+import { enlaceWhatsApp, mensajeWhatsAppPrueba, normalizarTelefonoWA, formatearFechaHoraRD } from "@/lib/whatsapp";
 
 function BotonWhatsApp({ t }: { t: any }) {
   const texto =
@@ -220,7 +220,7 @@ export default function AdminTrialClassesPage() {
                       <div className="space-y-2">
                         <p className="text-xs text-slate-700">
                           <Calendar size={12} className="inline mr-1" />
-                          Programada: {new Date(t.scheduled_at).toLocaleString("es-DO")}
+                          Programada: {formatearFechaHoraRD(t.scheduled_at)}
                           {t.modality !== "presencial" && t.video_provider && (
                             <span className="ml-2 inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-100">
                               {t.video_provider === "dorismon" ? "🎥 Video de Dorismon" : "🔗 Enlace externo"}
