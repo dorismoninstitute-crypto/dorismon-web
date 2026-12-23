@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { adminApi, adminEdit, adminHelpers, adminContent, adminClassSeries, adminPrivateClasses, safeArray, safeObj, api } from "@/lib/api";
-import { Repeat, User as UserIcon, Plus, X } from "lucide-react";
+import { Repeat, User as UserIcon, Plus, X, MessageCircle } from "lucide-react";
+import { enlaceWhatsApp, normalizarTelefonoWA, mensajeWhatsAppClase, formatearFechaHoraCortaRD, esHoyRD } from "@/lib/whatsapp";
 import { LoadingScreen, ErrorBox, EmptyState, PageHeader, Card, CardBody, Badge, Button, Input, Textarea, Select, Modal, SuccessBox, ConfirmModal, showToast, MeetingUrlGuide, MeetingUrlInput } from "@/components/ui";
 import SelectorVideo from "@/components/SelectorVideo";  // V3.9.32
 
@@ -13,6 +14,108 @@ const TIPOS = [
   { key: "trial", label: "Pruebas", icon: "🎯" },
   { key: "event", label: "Eventos", icon: "🎫" },
 ];
+
+// ── Admin → Clases: botón de WhatsApp para avisar o recordar la clase ──
+type EstudianteWA = { id: string; name?: string | null; phone?: string | null };
+
+function estudiantesDeClase(s: any): EstudianteWA[] | null {
+  // null = el servidor todavía no envía la lista (versión anterior de la API).
+  if (!Array.isArray(s?.students)) return null;
+  const vistos = new Set<string>();
+  return s.students.filter((e: any) => e && e.id && !vistos.has(e.id) && vistos.add(e.id));
+}
+
+function EnlaceWA({ s, est, tipo, children }: { s: any; est: EstudianteWA | null; tipo: "agendada" | "recordatorio"; children: any }) {
+  return (
+    <a
+      href={enlaceWhatsApp(est?.phone, mensajeWhatsAppClase(s, est, tipo))}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="flex items-start gap-2.5 bg-white border border-green-100 hover:border-green-300 rounded-xl px-3 py-2 transition"
+    >
+      {children}
+    </a>
+  );
+}
+
+function WhatsAppClase({ s }: { s: any }) {
+  const lista = estudiantesDeClase(s);
+  const [elegido, setElegido] = useState<string>("");
+  const grupal = !!lista && lista.length > 1;
+  const est: EstudianteWA | null = !lista || lista.length === 0
+    ? null
+    : grupal
+      ? (lista.find((e) => e.id === elegido) || null)
+      : lista[0];
+  const faltaElegir = grupal && !est;
+  const sinTel = !!est && !normalizarTelefonoWA(est.phone);
+  const hoy = esHoyRD(s?.starts_at_utc);
+  const resumen = (tipo: "agendada" | "recordatorio") =>
+    mensajeWhatsAppClase(s, est, tipo).split("\n").filter((l) => l.trim())[1]?.replace(/^[^\p{L}¡!]+/u, "") || "";
+  const nombreCorto = (est?.name || "").trim().split(/\s+/)[0] || "";
+
+  return (
+    <div className="w-full">
+      <div className="flex items-center justify-center gap-2 bg-green-600 text-white font-bold text-sm px-3 py-2.5 rounded-xl shadow-sm">
+        <MessageCircle size={17} />
+        <span>WhatsApp{nombreCorto ? " a " + nombreCorto : " al estudiante"}</span>
+      </div>
+
+      {grupal && (
+        <select
+          value={elegido}
+          onChange={(e) => setElegido(e.target.value)}
+          className="mt-2 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"
+          aria-label="Elegir estudiante"
+        >
+          <option value="">👥 Elige un estudiante ({lista!.length} en esta clase)</option>
+          {lista!.map((e) => (
+            <option key={e.id} value={e.id}>
+              {e.name || "Estudiante"}{normalizarTelefonoWA(e.phone) ? "" : " · sin teléfono"}
+            </option>
+          ))}
+        </select>
+      )}
+
+      {faltaElegir ? (
+        <p className="mt-2 text-xs text-slate-500">Elige un estudiante para ver los mensajes rápidos.</p>
+      ) : (
+        <div className="mt-2 bg-green-50 border border-green-200 rounded-xl p-2">
+          <p className="px-1 pb-1.5 text-[11px] font-bold uppercase tracking-wide text-green-700">Elige el mensaje rápido</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <EnlaceWA s={s} est={est} tipo="agendada">
+              <span className="text-base leading-none mt-0.5">✅</span>
+              <span className="min-w-0">
+                <span className="block text-sm font-bold text-slate-900">Avisar clase agendada</span>
+                <span className="block text-xs text-slate-500">{resumen("agendada")}</span>
+              </span>
+            </EnlaceWA>
+            <EnlaceWA s={s} est={est} tipo="recordatorio">
+              <span className="text-base leading-none mt-0.5">⏰</span>
+              <span className="min-w-0">
+                <span className="block text-sm font-bold text-slate-900">{hoy ? "Recordar clase de hoy" : "Recordar próxima clase"}</span>
+                <span className="block text-xs text-slate-500">{resumen("recordatorio")}</span>
+              </span>
+            </EnlaceWA>
+          </div>
+        </div>
+      )}
+
+      {sinTel && (
+        <p className="mt-1.5 text-[11px] text-slate-400">Sin teléfono guardado: WhatsApp te dejará elegir el contacto.</p>
+      )}
+      {lista === null && (
+        <p className="mt-1.5 text-[11px] text-slate-400">WhatsApp se abrirá para elegir el contacto.</p>
+      )}
+      {lista && lista.length === 0 && (
+        <p className="mt-1.5 text-[11px] text-slate-400">Esta clase no tiene estudiantes asignados: WhatsApp te dejará elegir el contacto.</p>
+      )}
+      {est && !sinTel && !grupal && (
+        <p className="mt-1.5 text-[11px] text-slate-500">Se abre directo el chat de {est.name || "el estudiante"} · {est.phone}</p>
+      )}
+    </div>
+  );
+}
 
 export default function AdminSessionsPage() {
   const [tipo, setTipo] = useState("all");  // V3.9.30
@@ -986,7 +1089,7 @@ export default function AdminSessionsPage() {
             </div>
             <div className="space-y-2">
               {seriesList.filter((s: any) => s.is_active).map((s: any) => (
-                <div key={s.id} className="flex items-center justify-between gap-3 p-3 bg-slate-50 rounded-lg">
+                <div key={s.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3 bg-slate-50 rounded-lg">
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-sm">{s.name}</p>
                     <p className="text-xs text-slate-500">
@@ -998,7 +1101,7 @@ export default function AdminSessionsPage() {
                       {s.video_provider === "dorismon" ? "🎥 Video Dorismon" : "🔗 Enlace externo"}
                     </p>
                   </div>
-                  <div className="flex flex-col gap-2 sm:flex-row">
+                  <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
                     {/* V3.9.62: Editar la serie completa (horario, profesor, modalidad y video) */}
                     <Button size="sm" variant="outline" onClick={() => openReschedule(s)} className="text-brand-600 border-brand-200 hover:bg-brand-50">
                       <Repeat size={12} className="inline mr-1" /> Editar serie
@@ -1046,24 +1149,39 @@ export default function AdminSessionsPage() {
           <CardBody className="p-0">
             <div className="divide-y divide-slate-100">
               {visibles.map((s: any) => (
-                <div key={s.id} className={`p-4 flex flex-wrap items-center gap-3 ${s.status === "cancelled" ? "opacity-50" : ""}`}>
-                  <div className="flex-1 min-w-0">
+                <div key={s.id} className={`p-4 flex flex-col gap-3 ${s.status === "cancelled" ? "opacity-50" : ""}`}>
+                  <div className="w-full min-w-0">
                     <div className="flex flex-wrap items-center gap-2 mb-1">
                       <Badge variant={s.modality === "online" ? "brand" : s.modality === "presencial" ? "accent" : "info"}>{s.modality}</Badge>
                       <Badge>{s.level_code}</Badge>
                       {s.is_open_event && <Badge variant="warning">🎫 Evento</Badge>}
                       {s.series_id && <Badge variant="info">🔁 Recurrente</Badge>}
-                      {s.student_id && <Badge variant="info">👤 Privada</Badge>}
+                      {(s.student_id || s.is_private) && !s.is_trial && <Badge variant="info">👤 Privada</Badge>}
+                      {s.is_trial && <Badge variant="warning">🎁 Prueba</Badge>}
                       {/* GATE 1 — Clase con estudiantes concretos (SessionAudience) */}
                       {s.audience_count > 0 && <Badge variant="success">👥 {s.audience_count} {s.audience_count === 1 ? "estudiante" : "estudiantes"}</Badge>}
                       {s.status === "cancelled" && <Badge variant="danger">Cancelada</Badge>}
                     </div>
                     <p className="font-semibold">{s.title}</p>
                     <p className="text-xs text-slate-500">
-                      {s.starts_at_utc && new Date(s.starts_at_utc).toLocaleString("es", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: true })}
-                      {" · "}{s.teacher_name}{" · "}{s.course_name}
+                      {formatearFechaHoraCortaRD(s.starts_at_utc)}
+                      {s.teacher_name ? " · " + s.teacher_name : ""}{s.course_name ? " · " + s.course_name : ""}
+                      {s.starts_at_utc && <>{" "}<span className="text-[10px] font-semibold text-slate-400 whitespace-nowrap">(hora RD)</span></>}
                     </p>
+                    {(() => {
+                      const lista = estudiantesDeClase(s);
+                      if (!lista || lista.length === 0) return null;
+                      return (
+                        <p className="text-sm text-slate-700 mt-1">
+                          👤 {lista.length === 1
+                            ? lista[0].name
+                            : lista.length + " estudiantes: " + lista.slice(0, 3).map((e) => e.name).join(", ") + (lista.length > 3 ? "…" : "")}
+                        </p>
+                      );
+                    })()}
                   </div>
+                  {s.status !== "cancelled" && <WhatsAppClase s={s} />}
+                  <div className="grid grid-cols-3 gap-2 sm:flex sm:justify-end [&>*]:w-full sm:[&>*]:w-auto">
                   <Button variant="outline" size="sm" onClick={() => openEdit(s)}>Editar</Button>
                   {/* V3.9.39 — Sustituto en UNA clase, sin tocar la serie */}
                   {s.status !== "cancelled" && new Date(s.starts_at_utc) > new Date() && (
@@ -1074,6 +1192,7 @@ export default function AdminSessionsPage() {
                   {s.status !== "cancelled" && (
                     <Button variant="danger" size="sm" onClick={() => setConfirmCancelId(s.id)}>Cancelar</Button>
                   )}
+                  </div>
                 </div>
               ))}
             </div>
