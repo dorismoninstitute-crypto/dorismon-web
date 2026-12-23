@@ -103,3 +103,20 @@ export function formatearFechaHoraLargaRD(iso?: string | null): string {
     hour: "2-digit", minute: "2-digit", hour12: true, timeZone: ZONA_RD,
   });
 }
+
+/** Fecha (YYYY-MM-DD) y hora (HH:mm) de un instante, en hora de RD, para
+ *  precargar los campos <input type="date"> y <input type="time">.
+ *  Una fecha sin zona se asume UTC (misma regla que aFecha). */
+export function partesFechaHoraRD(iso?: string | null): { date: string; time: string } {
+  if (!iso) return { date: "", time: "" };
+  const tieneZona = /Z$|[+-]\d{2}:?\d{2}$/.test(iso);
+  const d = new Date(tieneZona ? iso : iso + "Z");
+  if (isNaN(d.getTime())) return { date: "", time: "" };
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: ZONA_RD, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(d);
+  const v = (t: string) => partes.find((p) => p.type === t)?.value || "";
+  const hora = v("hour") === "24" ? "00" : v("hour");
+  return { date: v("year") + "-" + v("month") + "-" + v("day"), time: hora + ":" + v("minute") };
+}
