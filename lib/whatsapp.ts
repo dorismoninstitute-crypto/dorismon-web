@@ -37,12 +37,16 @@ export function fechaHoraRD(iso?: string | null): { fecha: string; hora: string 
 /** Mensaje listo para enviar según el estado de la clase de prueba. */
 export function mensajeWhatsAppPrueba(t: any): string {
   const nombre = (t?.student_name || "").trim().split(/\s+/)[0] || "";
-  const saludo = "¡Hola" + (nombre ? " " + nombre : "") + "! 👋 Te escribimos de Dorismon Language Institute.";
+  const hola = "¡Hola" + (nombre ? " " + nombre : "") + "! 👋 Te saludamos de Dorismon Language Institute. ";
 
   if (t?.status === "scheduled") {
     const fh = fechaHoraRD(t.scheduled_at);
     const cuando = fh ? " para el " + fh.fecha + " a las " + fh.hora + " (hora de RD)" : "";
-    const lineas = [saludo, "", "✅ Tu clase de prueba GRATIS quedó agendada" + cuando + "."];
+    const lineas = [
+      hola + "Muchas gracias por registrarte en nuestra plataforma y confiar en nosotros. 🎓✨",
+      "",
+      "✅ Tu clase de prueba GRATIS quedó confirmada" + cuando + ".",
+    ];
     if (t.modality === "presencial") {
       lineas.push("", "📍 Es presencial. Si tienes dudas sobre la ubicación, respóndenos por aquí.");
     } else if (t.video_provider === "meet" && t.meeting_url) {
@@ -51,8 +55,7 @@ export function mensajeWhatsAppPrueba(t: any): string {
     } else {
       lineas.push(
         "",
-        "📲 Para entrar: abre dorismon.com, inicia sesión y ve a Mi calendario. Toca «Entrar» a la hora de tu clase.",
-        "No necesitas descargar Zoom ni Google Meet: funciona directo en el navegador.",
+        "📲 Para entrar, abre dorismon.com, inicia sesión, ve a Mi calendario y toca «Entrar» (sin descargar Zoom ni Google Meet).",
       );
     }
     lineas.push("", "¿Tienes alguna pregunta? Respóndenos por aquí. ¡Te esperamos! 😊");
@@ -61,7 +64,7 @@ export function mensajeWhatsAppPrueba(t: any): string {
 
   if (t?.status === "no_show" && t?.reschedule_requested) {
     return [
-      saludo,
+      hola + "Muchas gracias por seguir con nosotros. 🎓✨",
       "",
       "🔄 Recibimos tu solicitud para reagendar tu clase de prueba GRATIS.",
       "Pronto te confirmaremos la nueva fecha y hora. Puedes ver el estado en dorismon.com → Clase de prueba.",
@@ -71,12 +74,11 @@ export function mensajeWhatsAppPrueba(t: any): string {
   }
 
   return [
-    saludo,
+    hola + "Muchas gracias por registrarte en nuestra plataforma y querer conocernos. 🎓✨",
     "",
-    "🎁 Recibimos tu solicitud de clase de prueba GRATIS.",
-    "Te avisaremos por aquí y por correo cuando quede agendada. Puedes ver el estado en dorismon.com → Clase de prueba.",
+    "Recibimos tu solicitud de clase de prueba GRATIS y muy pronto te confirmaremos el día y la hora. Puedes ver el estado en dorismon.com → Clase de prueba.",
     "",
-    "¡Gracias por tu interés! 😊",
+    "¡Qué alegría tenerte por aquí! 😊",
   ].join("\n");
 }
 
