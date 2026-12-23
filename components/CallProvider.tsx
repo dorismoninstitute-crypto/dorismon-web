@@ -9,8 +9,15 @@ import {
 } from "@livekit/components-react";
 import {
   ConnectionState, ConnectionQuality, DisconnectReason, MediaDeviceFailure,
-  ConnectionError, RoomEvent, Track, type RoomOptions,
+  ConnectionError, RoomEvent, Track,
 } from "livekit-client";
+import {
+  OPCIONES_SALA, debeReconectarSolo, esperaReintento,
+} from "@/lib/videoFluidez";
+import VentanaFlotanteCompartir from "@/components/VentanaFlotanteCompartir";
+import {
+  SoloAudioProvider, BotonSoloAudio, SugerenciaSoloAudio, AvisoSoloAudio,
+} from "@/components/SoloAudio";
 import { api, auth } from "@/lib/api";
 import { aFecha, VENTANA_MIN_GRACIA } from "@/components/ClaseProfesor";
 import PreEntrada, { type Eleccion, type InfoClase } from "@/components/PreEntrada";
@@ -136,13 +143,10 @@ function encajarMini(p: Punto, el: HTMLElement | null): Punto {
   return { x: Math.min(maxX, Math.max(minX, p.x)), y: Math.min(maxY, Math.max(minY, p.y)) };
 }
 
-/** GATE 6A — Opciones de la sala (versiones ya instaladas, sin tocar códec,
- *  resolución ni bitrate):
- *  - adaptiveStream: cada video se pide al tamaño en que se ve (y se pausa si
- *    no se ve), así la ventanita mini o las miniaturas no gastan como un 720p.
- *  - dynacast: si nadie mira una calidad de tu cámara, se deja de enviar.
- *  Constante fuera del componente: LiveKitRoom recrea la sala si cambian. */
-const OPCIONES_SALA: RoomOptions = { adaptiveStream: true, dynacast: true };
+/** Fluidez — opciones de la sala (adaptiveStream + dynacast de GATE 6A, y ahora
+ *  cámara 540p, pantalla 720p a 15 fps y audio optimizado para voz).
+ *  Definidas en lib/videoFluidez.ts. Constante fuera del componente: LiveKitRoom
+ *  recrea la sala si cambian. */
 
 type TipoMedio = "camara" | "microfono" | "altavoz";
 
@@ -539,6 +543,21 @@ function CapaDeLlamada({
     () => (eleccion?.microfono ? (eleccion.microfonoId ? { deviceId: eleccion.microfonoId } : true) : false),
     [eleccion],
   );
+  // Fluidez — última elección de cámara/micrófono, para reconectar sin volver a la pantalla previa.
+  const eleccionRef = useRef<Eleccion | null>(null);
+  // Solo cuando cambia la elección (no en cada render, para no pisar lo guardado al reconectar).
+  useEffect(() => { if (eleccion) eleccionRef.current = eleccion; }, [eleccion]);
+  // Fluidez — estado REAL de cámara/micrófono justo antes de un corte (la persona pudo cambiarlos).
+  const mediosActuales = useRef<{ camara: boolean; microfono: boolean } | null>(null);
+  const conservarMedios = useCallback(() => {
+    const base = eleccionRef.current;
+    if (!base) return;
+    const m = mediosActuales.current;
+    eleccionRef.current = m ? { ...base, camara: m.camara, microfono: m.microfono } : base;
+  }, []);
+  // Fluidez — reconexión automática tras un corte recuperable.
+  const intentosAuto = useRef(0);
+  const [reconectandoAuto, setReconectandoAuto] = useState(false);
 
   const marcarSalida = useCallback(() => { hechos.current.salidaPedida = true; }, []);
   const marcarClaseFinalizada = useCallback(() => { hechos.current.claseFinalizada = true; }, []);
@@ -624,15 +643,27 @@ function CapaDeLlamada({
     setEleccion(e);
   }, [datos.expires_in, onReentrar, sessionId]);
 
-  const volverAEntrar = useCallback(async () => {
+  /** manual = true: lo pidió la persona. Si venía de un corte recuperable se conserva
+   *  su cámara/micrófono; en cualquier otro caso vuelve a la pantalla previa (GATE 6C). */
+  const volverAEntrarRef = useRef<(manual?: boolean, conservar?: boolean) => Promise<void>>(async () => {});
+  const volverAEntrar = useCallback(async (manual = true, conservar = false) => {
     setReentrando(true);
     const r = await onReentrar(sessionId);
     setReentrando(false);
     if (r.ok) {
       hechos.current = hechosNuevos();
       setAvisosMedios({});
-      setEleccion(null);   // GATE 6C — de vuelta a la pantalla previa (todo apagado)
+      const previa = conservar ? eleccionRef.current : null;
+      setEleccion(previa ? { ...previa } : null);   // GATE 6C — pantalla previa (todo apagado) salvo reconexión
       setTerminal(null);
+      if (manual) intentosAuto.current = 0;
+    } else if (!manual && conservar) {
+      // Fluidez — un intento automático fallido (sin internet, 429…) NO cambia la pantalla
+      // final recuperable: se sigue intentando o queda el botón manual.
+      if (!r.esperar && /finaliz|cancel|retir|no corresponde|termin/i.test(r.error || "")) {
+        setTerminal({ tipo: "rechazado", titulo: "No pudiste volver a entrar",
+          mensaje: r.error || "No se pudo volver a entrar a la clase.", recuperable: false });
+      }
     } else {
       setTerminal(r.esperar ? terminalEspera(r.error) : {
         tipo: "rechazado", titulo: "No pudiste volver a entrar",
@@ -640,6 +671,67 @@ function CapaDeLlamada({
       });
     }
   }, [onReentrar, sessionId]);
+  volverAEntrarRef.current = volverAEntrar;
+
+  // Fluidez — reconexión automática. Ante un corte recuperable (red, cierre inesperado,
+  // reinicio del servicio) se pide un token NUEVO a /join y se vuelve a entrar con la
+  // misma cámara/micrófono, sin pasar por la pantalla previa. Si la pestaña está oculta
+  // (o congelada), se espera a que vuelva a estar visible. Si se agotan los intentos,
+  // queda la pantalla final con el botón manual "Volver a entrar".
+  const tipoTerminal = terminal?.tipo ?? null;
+  const [cicloAuto, setCicloAuto] = useState(0);
+  useEffect(() => {
+    if (!tipoTerminal) return;
+    const puede = () => debeReconectarSolo({
+      tipoTerminal, salidaPedida: hechos.current.salidaPedida, intentos: intentosAuto.current,
+      yaEstabaEnClase: !!eleccionRef.current,
+    });
+    if (!puede()) { setReconectandoAuto(false); return; }
+    let cancelado = false;
+    let temporizador: ReturnType<typeof setTimeout> | null = null;
+    const intentar = async () => {
+      if (cancelado) return;
+      if (document.visibilityState !== "visible" || navigator.onLine === false) {
+        setReconectandoAuto(true);
+        return; // se reintenta al volver a estar visible / recuperar internet
+      }
+      if (!puede()) { setReconectandoAuto(false); return; }
+      setReconectandoAuto(true);
+      const n = intentosAuto.current;
+      intentosAuto.current = n + 1;
+      conservarMedios();
+      await volverAEntrarRef.current(false, true);
+      if (!cancelado) {
+        setReconectandoAuto(false);
+        // Si sigue en la pantalla final, programar el siguiente intento.
+        setCicloAuto((c) => c + 1);
+      }
+    };
+    const programar = () => {
+      if (temporizador) clearTimeout(temporizador);
+      temporizador = setTimeout(() => { void intentar(); }, esperaReintento(intentosAuto.current));
+    };
+    const alVolver = () => { if (document.visibilityState === "visible") programar(); };
+    programar();
+    document.addEventListener("visibilitychange", alVolver);
+    window.addEventListener("online", alVolver);
+    window.addEventListener("focus", alVolver);
+    return () => {
+      cancelado = true;
+      if (temporizador) clearTimeout(temporizador);
+      document.removeEventListener("visibilitychange", alVolver);
+      window.removeEventListener("online", alVolver);
+      window.removeEventListener("focus", alVolver);
+    };
+  }, [tipoTerminal, conservarMedios, cicloAuto]);
+
+  // Fluidez — una conexión estable reinicia el contador de reintentos automáticos.
+  useEffect(() => {
+    if (!eleccion || terminal) return;
+    const t = setTimeout(() => { intentosAuto.current = 0; }, 20_000);
+    return () => clearTimeout(t);
+  }, [eleccion, terminal, datos.token]);
+
   // GATE 6A — avisos de cámara/micrófono (uno por tipo; el nuevo reemplaza)
   const [avisosMedios, setAvisosMedios] = useState<Partial<Record<TipoMedio, string>>>({});
   const avisarMedio = useCallback((tipo: TipoMedio, fallo?: MediaDeviceFailure | "perdido") => {
@@ -794,7 +886,8 @@ function CapaDeLlamada({
           titulo={datos.title}
           compacto={minimizada}
           reentrando={reentrando}
-          onReentrar={volverAEntrar}
+          onReentrar={() => { void volverAEntrar(true, !!terminal && debeReconectarSolo({ tipoTerminal: terminal.tipo, salidaPedida: false, intentos: 0, yaEstabaEnClase: !!eleccionRef.current })); }}
+          reconectandoAuto={reconectandoAuto}
           onSalir={onSalir}
         />
       ) : !eleccion ? (
@@ -824,6 +917,9 @@ function CapaDeLlamada({
         <RegistrarClaseActiva sessionId={sessionId} titulo={datos.title} fin={estado.info?.fin} modo={modo} />
         <VigilarFinDeClase onFinalizada={marcarClaseFinalizada} />
         <AplicarAltavoz deviceId={eleccion.salidaId} />
+        <EvitarCortePorCongelacion />
+        <RecordarMedios medios={mediosActuales} />
+        <SoloAudioProvider>
         <ContenidoLlamada
           sessionId={sessionId}
           datos={datos}
@@ -837,6 +933,7 @@ function CapaDeLlamada({
           quitarAvisoMedio={quitarAvisoMedio}
           arrastrar={arrastrar}
         />
+        </SoloAudioProvider>
         {/* GATE 6A — Sin <RoomAudioRenderer /> aquí: <VideoConference /> ya monta
             el suyo (el mismo componente) en full, split y mini. Con dos, cada
             voz se reproducía en DOS <audio> a la vez. */}
@@ -924,6 +1021,8 @@ function ContenidoLlamada({
           )}
         </div>
         <EstadoConexion compacto />
+        <SugerenciaSoloAudio compacto />
+        <AvisoSoloAudio compacto />
         <AvisosMedios avisos={avisosMedios} onQuitar={quitarAvisoMedio} compacto />
         {/* GATE 6F-A — en la ventanita solo temporizador y turno, compactos
             (sin reacciones: no deben tapar ni bloquear la mini) */}
@@ -1020,6 +1119,8 @@ function ContenidoLlamada({
             </button>
           ))}
           <BotonCompartirPantalla esModerador={!!datos.is_moderator} />
+          <VentanaFlotanteCompartir manos={manos} />
+          <BotonSoloAudio compacto={dividida} />
           <BotonMano miMano={miMano} onToggle={toggleMano} />
           <BotonReacciones onReaccion={reaccionar} />
           <BotonCambiarCamara />
@@ -1137,6 +1238,8 @@ function ContenidoLlamada({
       </header>
 
       <EstadoConexion />
+      <SugerenciaSoloAudio />
+      <AvisoSoloAudio />
       <AvisosMedios avisos={avisosMedios} onQuitar={quitarAvisoMedio} />
       <BarraClase ix={ix} />
       <IndicadorGrabacion />
@@ -1356,12 +1459,13 @@ function VigiaReconexion({ hechos }: { hechos: React.MutableRefObject<Hechos> })
 /** La clase terminó sin que la persona saliera: se explica dentro de la capa
  *  (en el modo en que estaba) y se ofrece volver a entrar cuando tiene sentido. */
 function PantallaTerminal({
-  terminal, titulo, compacto, reentrando, onReentrar, onSalir,
+  terminal, titulo, compacto, reentrando, onReentrar, onSalir, reconectandoAuto = false,
 }: {
   terminal: Terminal;
   titulo?: string;
   compacto: boolean;
   reentrando: boolean;
+  reconectandoAuto?: boolean;
   onReentrar: () => void;
   onSalir: () => void;
 }) {
@@ -1376,6 +1480,11 @@ function PantallaTerminal({
       <WifiOff className={`${compacto ? "w-7 h-7" : "w-10 h-10"} text-white/50`} />
       {titulo && !compacto && <p className="text-white/50 text-xs truncate max-w-full">{titulo}</p>}
       <h2 className={`text-white font-bold ${compacto ? "text-sm" : "text-lg"}`}>{terminal.titulo}</h2>
+      {reconectandoAuto && terminal.recuperable && (
+        <p className="text-emerald-200 text-xs flex items-center gap-1.5" role="status" data-reconexion-automatica="">
+          <Loader2 className="w-3.5 h-3.5 animate-spin" /> Volviendo a conectar automáticamente…
+        </p>
+      )}
       <p className={`text-white/70 leading-relaxed max-w-sm ${compacto ? "text-xs" : "text-sm"}`}>{terminal.mensaje}</p>
       <div className={`flex gap-2 w-full max-w-xs ${compacto ? "mt-1" : "mt-3"}`}>
         {terminal.recuperable && (
@@ -1513,5 +1622,39 @@ function RegistrarClaseActiva({ sessionId, titulo, fin, modo }: {
     const c = leerClaseActiva();
     if (c && c.session_id === sessionId && c.modo !== modo) guardarClaseActiva({ ...c, modo });
   }, [modo, sessionId]);
+  return null;
+}
+
+/* ------------------------------------------- Fluidez — congelación de pestaña */
+
+/**
+ * livekit-client desconecta la sala cuando el navegador congela una pestaña en
+ * segundo plano (evento "freeze"), aunque la clase siga en curso. Aquí se quita ese
+ * listener después de cada conexión. Si la propiedad interna cambiara de nombre,
+ * no pasa nada: la reconexión automática cubre el corte al volver a la pestaña.
+ */
+function EvitarCortePorCongelacion() {
+  const room = useRoomContext();
+  useEffect(() => {
+    const quitar = () => {
+      const handler = (room as any).onPageLeave;
+      if (typeof handler === "function") window.removeEventListener("freeze", handler);
+    };
+    quitar();
+    room.on(RoomEvent.Connected, quitar);
+    return () => { room.off(RoomEvent.Connected, quitar); };
+  }, [room]);
+  return null;
+}
+
+/** Fluidez — recuerda si la cámara y el micrófono estaban encendidos, para
+ *  restaurarlos al reconectar automáticamente tras un corte. */
+function RecordarMedios({ medios }: { medios: React.MutableRefObject<{ camara: boolean; microfono: boolean } | null> }) {
+  const { isCameraEnabled, isMicrophoneEnabled } = useLocalParticipant();
+  const estado = useConnectionState();
+  useEffect(() => {
+    if (estado !== ConnectionState.Connected) return;
+    medios.current = { camara: isCameraEnabled, microfono: isMicrophoneEnabled };
+  }, [estado, isCameraEnabled, isMicrophoneEnabled, medios]);
   return null;
 }
