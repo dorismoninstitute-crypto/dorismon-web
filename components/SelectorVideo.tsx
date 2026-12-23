@@ -14,10 +14,17 @@ import { api } from "@/lib/api";
  */
 export default function SelectorVideo({
   value, onChange, compacto = false,
+  textoDorismon, textoExterno, tituloDorismon, tituloExterno, mostrarNotaRespaldo = true,
 }: {
   value: string;
   onChange: (v: string) => void;
   compacto?: boolean;
+  // Textos opcionales (p. ej. clases de prueba). Por defecto, los de siempre.
+  textoDorismon?: string;
+  textoExterno?: string;
+  tituloDorismon?: string;
+  tituloExterno?: string;
+  mostrarNotaRespaldo?: boolean;
 }) {
   const [disponible, setDisponible] = useState(false);
 
@@ -43,10 +50,10 @@ export default function SelectorVideo({
             propio ? "border-emerald-500 bg-emerald-50" : "border-slate-200 hover:border-slate-300"
           }`}
         >
-          <p className="font-bold text-sm text-slate-800">🎥 Video de Dorismon</p>
+          <p className="font-bold text-sm text-slate-800">{tituloDorismon || "🎥 Video de Dorismon"}</p>
           <p className="text-xs text-slate-500 mt-0.5">
             {disponible
-              ? "Dentro de la plataforma, con tu marca. No instalan nada."
+              ? (textoDorismon || "Dentro de la plataforma, con tu marca. No instalan nada.")
               : "Falta configurar LiveKit en Render"}
           </p>
         </button>
@@ -57,11 +64,11 @@ export default function SelectorVideo({
             !propio ? "border-brand-500 bg-brand-50" : "border-slate-200 hover:border-slate-300"
           }`}
         >
-          <p className="font-bold text-sm text-slate-800">🔗 Enlace externo</p>
-          <p className="text-xs text-slate-500 mt-0.5">Google Meet, Zoom o Teams.</p>
+          <p className="font-bold text-sm text-slate-800">{tituloExterno || "🔗 Enlace externo"}</p>
+          <p className="text-xs text-slate-500 mt-0.5">{textoExterno || "Google Meet, Zoom o Teams."}</p>
         </button>
       </div>
-      {propio && (
+      {propio && mostrarNotaRespaldo && (
         <p className="text-xs text-slate-500 bg-amber-50 border border-amber-100 rounded-lg p-2.5 mt-2">
           💡 Deja también un enlace de respaldo: si el video falla en vivo,
           cambias en segundos y la clase sigue.

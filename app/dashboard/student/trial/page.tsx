@@ -1,9 +1,11 @@
 "use client";
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { studentPayments, studentApi } from "@/lib/api";
+import { studentPayments, studentApi, studentProfileApi } from "@/lib/api";
 import { LoadingScreen, ErrorBox, PageHeader, Card, CardBody, Badge, Button, Input, Select, showToast } from "@/components/ui";
 import { Gift, Calendar, CheckCircle2, Clock, User as UserIcon, Sparkles } from "lucide-react";
+import AvisoNotificaciones from "@/components/AvisoNotificaciones";
+import { formatearFechaHoraRD } from "@/lib/whatsapp";
 
 export default function StudentTrialPage() {
   const [trial, setTrial] = useState<any>(null);
@@ -18,6 +20,7 @@ export default function StudentTrialPage() {
     preferred_date: "",
     preferred_time: "",
     notes: "",
+    phone: "",
   });
 
   const load = () => {
@@ -28,10 +31,21 @@ export default function StudentTrialPage() {
   };
   useEffect(load, []);
 
+  // Mejora clases de prueba: precargar el WhatsApp guardado en el perfil.
+  useEffect(() => {
+    studentProfileApi.get()
+      .then((p: any) => {
+        if (p?.phone) setForm((f) => (f.phone ? f : { ...f, phone: p.phone }));
+      })
+      .catch(() => {});
+  }, []);
+
   const submit = async () => {
     setSubmitting(true);
     try {
-      await studentPayments.requestTrial(form);
+      const { phone, ...resto } = form;
+      const tel = (phone || "").trim();
+      await studentPayments.requestTrial(tel ? { ...resto, phone: tel } : resto);
       showToast("success", "🎁 ¡Solicitud enviada! Te asignaremos un profesor pronto.");
       load();
     } catch (e: any) {
@@ -67,13 +81,23 @@ export default function StudentTrialPage() {
                 </>
               )}
 
+              {(trial.status === "requested" || trial.status === "scheduled") && (
+                <AvisoNotificaciones
+                  className="mb-6 text-left"
+                  titulo="Activa las notificaciones"
+                  texto={trial.status === "scheduled"
+                    ? "Te avisamos en tu celular antes de tu clase de prueba, aunque no revises el correo."
+                    : "Así te enteras al instante cuando tu clase de prueba quede agendada, aunque no revises el correo."}
+                />
+              )}
+
               {trial.status === "scheduled" && (
                 <>
                   <Calendar size={64} className="text-emerald-500 mx-auto mb-3" />
                   <h2 className="font-black text-xl mb-2">✅ Tu clase está agendada</h2>
                   <div className="bg-emerald-50 border-l-4 border-emerald-400 p-4 rounded text-left max-w-md mx-auto my-4">
                     <p className="text-sm"><strong>Profesor:</strong> {trial.teacher_name}</p>
-                    <p className="text-sm"><strong>Fecha:</strong> {new Date(trial.scheduled_at).toLocaleString("es-DO")}</p>
+                    <p className="text-sm"><strong>Fecha:</strong> {formatearFechaHoraRD(trial.scheduled_at)}</p>
                     <p className="text-sm"><strong>Modalidad:</strong> {trial.modality}</p>
                   </div>
                   <Link href="/dashboard/student/calendar">
@@ -196,6 +220,19 @@ export default function StudentTrialPage() {
                   <option value="afternoon">☀️ Tarde (12pm - 6pm)</option>
                   <option value="evening">🌙 Noche (6pm - 9pm)</option>
                 </Select>
+
+                <Input
+                  type="tel"
+                  label="Número de WhatsApp (opcional)"
+                  placeholder="Ej. 809-555-1234"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  value={form.phone}
+                  onChange={(e: any) => setForm({ ...form, phone: e.target.value })}
+                />
+                <p className="text-xs text-slate-500 -mt-2">
+                  💬 Así podemos avisarte por WhatsApp cuando tu clase quede agendada.
+                </p>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1 uppercase tracking-wider">
