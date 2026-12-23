@@ -3,9 +3,9 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { adminTrialClasses, adminApi, safeArray } from "@/lib/api";
 import { LoadingScreen, ErrorBox, PageHeader, Card, CardBody, Badge, Button, Modal, Input, Select, showToast } from "@/components/ui";
-import { Gift, Calendar, User as UserIcon, GraduationCap, MessageCircle, Phone } from "lucide-react";
+import { Gift, Calendar, User as UserIcon, GraduationCap, MessageCircle, Phone, Pencil } from "lucide-react";
 import SelectorVideo from "@/components/SelectorVideo";
-import { enlaceWhatsApp, mensajeWhatsAppPrueba, normalizarTelefonoWA, formatearFechaHoraRD } from "@/lib/whatsapp";
+import { enlaceWhatsApp, mensajeWhatsAppPrueba, normalizarTelefonoWA, formatearFechaHoraRD, partesFechaHoraRD } from "@/lib/whatsapp";
 
 function BotonWhatsApp({ t }: { t: any }) {
   const texto =
@@ -71,6 +71,20 @@ export default function AdminTrialClassesPage() {
     } catch (e: any) { showToast("error", e.message); }
   };
 
+  // Cambiar fecha / hora de una prueba ya agendada: abre el mismo modal precargado.
+  const abrirEdicion = (t: any) => {
+    const { date, time } = partesFechaHoraRD(t.scheduled_at);
+    setScheduling(t);
+    setForm({
+      teacher_id: t.teacher_id || "",
+      date,
+      time,
+      meeting_url: t.meeting_url || "",
+      video_provider: t.video_provider === "meet" ? "meet" : "dorismon",
+    });
+  };
+  const editando = scheduling?.status === "scheduled";
+
   const schedule = async () => {
     if (!form.teacher_id || !form.date || !form.time) {
       showToast("error", "Completa profesor, fecha y hora");
@@ -96,7 +110,7 @@ export default function AdminTrialClassesPage() {
         video_provider: usaExterno ? "meet" : "dorismon",
         ...(usaExterno ? { meeting_url: enlace } : {}),
       });
-      showToast("success", "✓ Clase de prueba agendada");
+      showToast("success", editando ? "✓ Horario de la clase actualizado" : "✓ Clase de prueba agendada");
       setScheduling(null);
       setForm(formVacio);
       load();
@@ -227,7 +241,12 @@ export default function AdminTrialClassesPage() {
                             </span>
                           )}
                         </p>
-                        <BotonWhatsApp t={t} />
+                        <div className="flex items-start gap-2 flex-wrap">
+                          <BotonWhatsApp t={t} />
+                          <Button size="sm" variant="outline" onClick={() => abrirEdicion(t)}>
+                            <Pencil size={14} className="mr-1" /> Cambiar fecha / hora
+                          </Button>
+                        </div>
                         {/* V3.9.10: cerrar la prueba marcando si asistió */}
                         <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
                           <p className="text-xs text-slate-600 mb-2">¿Cómo terminó la clase de prueba?</p>
@@ -264,7 +283,7 @@ export default function AdminTrialClassesPage() {
       )}
 
       {/* Modal agendar */}
-      <Modal open={!!scheduling} onClose={() => setScheduling(null)} title="Agendar clase de prueba" size="md">
+      <Modal open={!!scheduling} onClose={() => setScheduling(null)} title={editando ? "Cambiar fecha y hora" : "Agendar clase de prueba"} size="md">
         {scheduling && (
           <div className="space-y-3">
             <div className="bg-amber-50 border-l-4 border-amber-400 p-3 rounded text-sm">
@@ -282,6 +301,9 @@ export default function AdminTrialClassesPage() {
               {teachers.map(tc => (
                 <option key={tc.id} value={tc.id}>{tc.full_name}</option>
               ))}
+              {form.teacher_id && !teachers.some(tc => tc.id === form.teacher_id) && (
+                <option value={form.teacher_id}>Profesor actual</option>
+              )}
             </Select>
 
             <Input
@@ -337,7 +359,7 @@ export default function AdminTrialClassesPage() {
 
             <Button onClick={schedule} className="w-full" size="lg" loading={saving} disabled={saving}>
               <Calendar size={16} className="mr-2" />
-              {saving ? "Agendando..." : "Agendar clase"}
+              {saving ? (editando ? "Guardando..." : "Agendando...") : (editando ? "Guardar cambios" : "Agendar clase")}
             </Button>
           </div>
         )}
