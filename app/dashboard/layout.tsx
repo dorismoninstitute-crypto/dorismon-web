@@ -146,6 +146,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [sinConexion, setSinConexion] = useState(false);  // v3.9.76: caída de red / servidor, NO sesión inválida
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  // Foto de perfil: se actualiza al instante cuando el estudiante la sube o la quita
+  useEffect(() => {
+    const alCambiar = (e: Event) => {
+      const url = (e as CustomEvent).detail?.avatar_url ?? null;
+      setUser((prev: any) => (prev ? { ...prev, avatar_url: url } : prev));
+    };
+    window.addEventListener("dorismon:avatar", alCambiar);
+    return () => window.removeEventListener("dorismon:avatar", alCambiar);
+  }, []);
+
   useEffect(() => {
     if (!auth.isLoggedIn()) { router.push("/login"); return; }
     auth.me()
@@ -270,7 +280,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         <div className="p-4 border-t border-slate-100">
           <div className="flex items-center gap-3 mb-3 px-2">
-            <Avatar name={u.full_name} gender={u.gender} size="md" />
+            <Avatar name={u.full_name} url={u.avatar_url} gender={u.gender} size="md" />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold truncate">{u.full_name}</p>
               <p className="text-xs text-slate-500 truncate">{u.email}</p>
