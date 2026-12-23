@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { adminStudentProfileApi } from "@/lib/api";
 import { LoadingScreen, ErrorBox, PageHeader, Card, CardBody, Input, Select, Button, Badge, showToast } from "@/components/ui";
+import Avatar from "@/components/Avatar";
 import QueVeElEstudiante from "@/components/QueVeElEstudiante";  // V3.9.35
 import { ArrowLeft, User as UserIcon, MapPin, Heart, Shield, Info, Save } from "lucide-react";
 
@@ -130,10 +131,22 @@ export default function AdminStudentProfilePage() {
         <ArrowLeft size={16} /> Volver a Usuarios
       </Link>
 
-      <PageHeader
-        title={`👤 ${profile?.full_name || "Perfil"}`}
-        subtitle={`${profile?.email} ${profile?.is_minor ? "· MENOR DE EDAD" : ""}`}
-      />
+      <div className="flex items-center gap-4 mb-1">
+        <Avatar
+          name={profile?.full_name}
+          url={profile?.avatar_url}
+          gender={profile?.gender}
+          size="xl"
+          ring
+          fallbackClassName="bg-gradient-to-br from-brand-500 to-accent-500"
+        />
+        <div className="flex-1 min-w-0">
+          <PageHeader
+            title={profile?.full_name || "Perfil"}
+            subtitle={`${profile?.email} ${profile?.is_minor ? "· MENOR DE EDAD" : ""}`}
+          />
+        </div>
+      </div>
 
       {/* Resumen */}
       <Card className="mb-5">

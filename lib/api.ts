@@ -720,6 +720,9 @@ export const authEmailApi = {
 export const studentProfileApi = {
   get: () => api("/student/profile", { auth: true }),
   update: (body: any) => api("/student/profile", { method: "PATCH", body, auth: true }),
+  // Foto de perfil: subir/cambiar (JPG, PNG, WEBP, máx. 5 MB) y quitar
+  uploadAvatar: (file: File) => apiUpload("/student/profile/avatar", file),
+  deleteAvatar: () => api("/student/profile/avatar", { method: "DELETE", auth: true }),
 };
 export const adminStudentProfileApi = {
   get: (studentId: string) => api(`/admin/students/${studentId}/profile`, { auth: true }),

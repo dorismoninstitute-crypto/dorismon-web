@@ -1,4 +1,5 @@
 "use client";
+import Avatar from "@/components/Avatar";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api, adminApi, adminEdit, adminPause, adminTeacherLevels, adminHelpers, safeArray, safeObj, getLevelTheme } from "@/lib/api";
@@ -195,9 +196,13 @@ export default function AdminUsersPage() {
             <div className="divide-y divide-slate-100">
               {items.map((u: any) => (
                 <div key={u.id} className={`p-4 flex items-center gap-3 flex-wrap ${!u.is_active ? "opacity-60" : ""}`}>
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-brand-500 to-accent-500 flex items-center justify-center text-white font-bold text-sm">
-                    {(u.full_name || "?").split(" ").map((w: string) => w[0]).join("").slice(0, 2)}
-                  </div>
+                  <Avatar
+                    name={u.full_name}
+                    url={u.avatar_url}
+                    size="md"
+                    fallbackClassName="bg-gradient-to-br from-brand-500 to-accent-500"
+                    className="uppercase"
+                  />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="font-bold">{u.full_name}</p>

@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { studentProfileApi } from "@/lib/api";
 import { LoadingScreen, ErrorBox, PageHeader, Card, CardBody, Input, Select, Button, Badge, showToast } from "@/components/ui";
+import FotoPerfil from "@/components/FotoPerfil";
 import { User as UserIcon, FileText, MapPin, Phone, Heart, Shield, Info, CheckCircle2, AlertCircle } from "lucide-react";
 
 const DOC_TYPES = [
@@ -103,6 +104,13 @@ export default function StudentProfilePage() {
   return (
     <>
       <PageHeader title="Mi perfil completo" subtitle="Información personal, contacto de emergencia y tutor" />
+
+      {/* Foto de perfil */}
+      <FotoPerfil
+        nombre={profile?.full_name}
+        avatarUrl={profile?.avatar_url}
+        onChange={(url) => setProfile((p: any) => ({ ...p, avatar_url: url }))}
+      />
 
       {/* Estado del perfil */}
       <Card className={`mb-5 ${profile?.profile_complete ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"}`}>
