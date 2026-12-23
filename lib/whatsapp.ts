@@ -122,3 +122,92 @@ export function partesFechaHoraRD(iso?: string | null): { date: string; time: st
   const hora = v("hour") === "24" ? "00" : v("hour");
   return { date: v("year") + "-" + v("month") + "-" + v("day"), time: hora + ":" + v("minute") };
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Admin → Clases: avisar o recordar una clase normal por WhatsApp.
+// ─────────────────────────────────────────────────────────────────────────────
+
+function _fechaRD(iso?: string | null): Date | null {
+  if (!iso) return null;
+  const tieneZona = /Z$|[+-]\d{2}:?\d{2}$/.test(iso);
+  const d = new Date(tieneZona ? iso : iso + "Z");
+  return isNaN(d.getTime()) ? null : d;
+}
+
+/** "mié, 23 dic · 7:30 p. m." siempre en hora de RD, sin depender del celular. */
+export function formatearFechaHoraCortaRD(iso?: string | null): string {
+  const d = _fechaRD(iso);
+  if (!d) return "";
+  const fecha = d.toLocaleDateString("es-DO", {
+    weekday: "short", day: "numeric", month: "short", timeZone: ZONA_RD,
+  });
+  const hora = d.toLocaleTimeString("es-DO", {
+    hour: "numeric", minute: "2-digit", hour12: true, timeZone: ZONA_RD,
+  });
+  return fecha + " · " + hora;
+}
+
+/** ¿La clase cae hoy (según el día en RD)? */
+export function esHoyRD(iso?: string | null, ahora: Date = new Date()): boolean {
+  const d = _fechaRD(iso);
+  if (!d) return false;
+  const dia = (x: Date) => x.toLocaleDateString("en-CA", { timeZone: ZONA_RD });
+  return dia(d) === dia(ahora);
+}
+
+function _comoEntrarClase(s: any): string[] {
+  if (s?.modality === "presencial") {
+    return ["📍 Es presencial. Si tienes dudas sobre la ubicación, respóndenos por aquí."];
+  }
+  if (s?.video_provider !== "dorismon" && s?.meeting_url) {
+    return [
+      "🔗 Entra a la clase con este enlace: " + s.meeting_url,
+      "También la verás en dorismon.com → Mi calendario.",
+    ];
+  }
+  return ["📲 Para entrar, abre dorismon.com, inicia sesión, ve a Mi calendario y toca «Entrar» (sin descargar Zoom ni Google Meet)."];
+}
+
+/**
+ * Mensaje para una clase normal (no de prueba).
+ *  tipo "agendada":     avisar que la clase quedó agendada.
+ *  tipo "recordatorio": recordar la clase de hoy o la próxima.
+ */
+export function mensajeWhatsAppClase(
+  s: any,
+  estudiante?: { name?: string | null } | null,
+  tipo: "agendada" | "recordatorio" = "agendada",
+  ahora: Date = new Date(),
+): string {
+  const nombre = (estudiante?.name || "").trim().split(/\s+/)[0] || "";
+  const hola = "¡Hola" + (nombre ? " " + nombre : "") + "! 👋 Te saludamos de Dorismon Language Institute. ";
+  const d = _fechaRD(s?.starts_at_utc);
+  const fecha = d ? d.toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long", timeZone: ZONA_RD }) : "";
+  const hora = d ? d.toLocaleTimeString("es-DO", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: ZONA_RD }) : "";
+  const esPrueba = !!s?.is_trial || s?.kind === "trial";
+  const clase = esPrueba ? "Tu clase de prueba GRATIS" : "Tu clase";
+  const hoy = esHoyRD(s?.starts_at_utc, ahora);
+
+  let linea: string;
+  if (tipo === "recordatorio") {
+    if (!d) linea = "⏰ Te recordamos que tienes una clase programada con nosotros.";
+    else if (hoy) linea = "⏰ Te recordamos que hoy tienes " + (esPrueba ? "tu clase de prueba GRATIS" : "clase") + " a las " + hora + " (hora de RD).";
+    else linea = "⏰ Te recordamos tu próxima clase: el " + fecha + " a las " + hora + " (hora de RD).";
+  } else {
+    const cuando = d ? (hoy ? "hoy" : "el " + fecha) + " a las " + hora + " (hora de RD)" : "";
+    linea = "✅ " + clase + " quedó agendada" + (cuando ? " para " + cuando : "") + ".";
+  }
+
+  const lineas = [
+    hola + (tipo === "recordatorio"
+      ? "Esperamos que estés muy bien. 🎓✨"
+      : "Muchas gracias por confiar en nosotros. 🎓✨"),
+    "",
+    linea,
+    "",
+    ..._comoEntrarClase(s),
+    "",
+    "¿Tienes alguna pregunta? Respóndenos por aquí. ¡Te esperamos! 😊",
+  ];
+  return lineas.join("\n");
+}
