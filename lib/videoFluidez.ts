@@ -2,45 +2,19 @@
  * Fluidez de Video Dorismon — lógica pura (sin React) para que la interfaz y las
  * pruebas usen exactamente la misma regla.
  *
- *  1. Opciones de sala más livianas para conexiones de RD (cámara 540p, pantalla
- *     720p a 15 fps, audio optimizado para voz).
+ *  1. Opciones de sala: definidas en lib/livekitConfig.ts (cámara 720p HD
+ *     adaptativa con simulcast 180p/360p/540p, pantalla 720p a 15 fps y audio
+ *     optimizado para voz).
  *  2. Modo "Solo audio": cuándo sugerirlo según la calidad de conexión.
  *  3. Reconexión automática: qué desconexiones se reintentan solas y con qué espera.
  *  4. Ventana flotante al compartir pantalla: qué puede hacer cada navegador.
  */
-import {
-  AudioPresets, ScreenSharePresets, VideoPresets, type RoomOptions,
-} from "livekit-client";
+import { ScreenSharePresets } from "livekit-client";
 
 /* ------------------------------------------------------------ 1. opciones de sala */
 
-/** Cámara: 540p (~800 kbps como máximo) en vez de 720p (~1.7 Mbps). */
-export const CAPTURA_CAMARA = VideoPresets.h540;
 /** Pantalla compartida: 720p a 15 fps (~1.5 Mbps) en vez de 1080p (~2.5 Mbps). */
 export const CAPTURA_PANTALLA = ScreenSharePresets.h720fps15;
-
-/**
- * Constante fuera de los componentes: LiveKitRoom recrea la sala si cambian.
- *  - adaptiveStream / dynacast: se conservan (GATE 6A).
- *  - simulcast: se conserva (capas bajas 180p y 360p por defecto + la completa).
- *  - audioPreset speech (24 kbps): la voz se entiende igual y aguanta mejor una red inestable.
- */
-export const OPCIONES_SALA: RoomOptions = {
-  adaptiveStream: true,
-  dynacast: true,
-  videoCaptureDefaults: {
-    resolution: CAPTURA_CAMARA.resolution,
-  },
-  publishDefaults: {
-    simulcast: true,
-    videoEncoding: CAPTURA_CAMARA.encoding,
-    videoSimulcastLayers: [VideoPresets.h180, VideoPresets.h360],
-    screenShareEncoding: CAPTURA_PANTALLA.encoding,
-    audioPreset: AudioPresets.speech,
-    dtx: true,
-    red: true,
-  },
-};
 
 /** Opciones de captura al compartir pantalla (720p y prioridad al detalle / texto). */
 export const OPCIONES_CAPTURA_PANTALLA = {
