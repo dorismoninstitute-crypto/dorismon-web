@@ -6,6 +6,7 @@ import { teacherApi, safeArray, api } from "@/lib/api";
 import { LoadingScreen, ErrorBox, EmptyState, PageHeader, Card, CardBody, Badge, Button, Input, Textarea, Select, Modal, SuccessBox, showToast } from "@/components/ui";
 import SelectorAudiencia from "@/components/SelectorAudiencia";  // V3.9.46
 import SeguimientoQuiz from "@/components/SeguimientoQuiz";  // V3.9.49
+import { insigniaAudiencia, estudiantesParaEnviar } from "@/lib/audienciaActividad";
 
 type QuestionDraft = {
   type: "multiple_choice" | "true_false" | "fill_blank" | "short_answer";
@@ -29,6 +30,8 @@ export default function TeacherQuizzesPage() {
     title: "", description: "",
     course_id: "", level_id: "",
     series_id: null as string | null,  // V3.9.46: a qué grupo va
+    audience_kind: "teacher" as string,
+    student_ids: [] as string[],
     passing_score: 70, max_attempts: 3,
   });
   const [courses, setCourses] = useState<any[]>([]);
@@ -98,6 +101,10 @@ export default function TeacherQuizzesPage() {
     setMsg("");
     try {
       // Validar
+      if (quiz.audience_kind === "students" && quiz.student_ids.length === 0) {
+        setMsg("✗ Elige al menos un estudiante");
+        return;
+      }
       if (!quiz.title || !quiz.level_id || questions.length === 0) {
         setMsg("✗ Completa título, nivel y al menos una pregunta");
         return;
@@ -112,7 +119,8 @@ export default function TeacherQuizzesPage() {
         title: quiz.title,
         description: quiz.description || undefined,
         level_id: parseInt(quiz.level_id),
-        series_id: quiz.series_id || null,  // V3.9.46
+        series_id: quiz.audience_kind === "students" ? null : quiz.series_id || null,  // V3.9.46
+        ...(estudiantesParaEnviar(quiz) ? { student_ids: estudiantesParaEnviar(quiz) } : {}),
         passing_score: quiz.passing_score,
         max_attempts: quiz.max_attempts,
         questions: questions.map(q => ({
@@ -126,7 +134,7 @@ export default function TeacherQuizzesPage() {
       await teacherApi.createQuiz(body);
       setMsg("✓ Quiz creado");
       setShow(false);
-      setQuiz({ title: "", description: "", course_id: "", level_id: "", series_id: null, passing_score: 70, max_attempts: 3 });
+      setQuiz({ title: "", description: "", course_id: "", level_id: "", series_id: null, audience_kind: "teacher", student_ids: [], passing_score: 70, max_attempts: 3 });
       setQuestions([{ type: "multiple_choice", statement: "", options: ["", "", "", ""], correct_answer: "", points: 10 }]);
       load();
     } catch (e: any) { setMsg("✗ " + e.message); }
@@ -191,7 +199,10 @@ export default function TeacherQuizzesPage() {
             <Card key={q.id}>
               <CardBody>
                 <div className="flex items-center justify-between gap-3 mb-2">
-                  <h3 className="font-bold">{q.title}</h3>
+                  <div className="flex items-center gap-2 flex-wrap min-w-0">
+                    <h3 className="font-bold">{q.title}</h3>
+                    <InsigniaAudiencia item={q} />
+                  </div>
                   <Badge variant={q.is_published ? "success" : "default"}>
                     {q.is_published ? "Publicado" : "Borrador"}
                   </Badge>
@@ -275,8 +286,14 @@ export default function TeacherQuizzesPage() {
               {quiz.level_id && (
                 <SelectorAudiencia
                   levelId={quiz.level_id}
-                  value={{ series_id: quiz.series_id }}
-                  onChange={(v) => setQuiz({ ...quiz, series_id: v.series_id || null })}
+                  value={{ series_id: quiz.series_id, audience_kind: quiz.audience_kind, student_ids: quiz.student_ids }}
+                  onChange={(v) => setQuiz({
+                    ...quiz,
+                    series_id: v.series_id || null,
+                    audience_kind: v.audience_kind || "teacher",
+                    student_ids: v.student_ids || [],
+                  })}
+                  permitirIndividual
                   etiquetaTodos="Todos mis estudiantes de este nivel"
                 />
               )}
@@ -362,5 +379,21 @@ export default function TeacherQuizzesPage() {
         </div>
       </Modal>
     </>
+  );
+}
+
+function InsigniaAudiencia({ item }: { item: any }) {
+  const a = insigniaAudiencia(item);
+  const estilo =
+    a.tipo === "students"
+      ? "bg-violet-50 text-violet-700 border-violet-200"
+      : a.tipo === "series"
+        ? "bg-sky-50 text-sky-700 border-sky-200"
+        : "bg-slate-50 text-slate-600 border-slate-200";
+  return (
+    <span className={`inline-flex items-center gap-1 text-[11px] font-semibold border rounded-full px-2 py-0.5 ${estilo}`} data-insignia-audiencia={a.tipo}>
+      <span aria-hidden="true">{a.icono}</span>
+      {a.texto}
+    </span>
   );
 }

@@ -5,6 +5,7 @@ import { teacherApi, adminHelpers, safeArray } from "@/lib/api";
 import { LoadingScreen, ErrorBox, EmptyState, PageHeader, Card, CardBody, Badge, Button, Input, Textarea, Select, Modal, SuccessBox } from "@/components/ui";
 import SelectorAudiencia from "@/components/SelectorAudiencia";  // V3.9.46
 import SeguimientoTarea from "@/components/SeguimientoTarea";  // V3.9.49
+import { insigniaAudiencia, estudiantesParaEnviar } from "@/lib/audienciaActividad";
 
 export default function TeacherAssignmentsPage() {
   const [viendo, setViendo] = useState<any>(null);  // V3.9.49
@@ -18,6 +19,8 @@ export default function TeacherAssignmentsPage() {
     title: "", description: "", instructions: "",
     course_id: "", level_id: "",
     series_id: null as string | null,  // V3.9.46: a qué grupo va
+    audience_kind: "teacher" as string,
+    student_ids: [] as string[],
     max_score: 100, due_at: "",
   });
   const [msg, setMsg] = useState("");
@@ -52,19 +55,24 @@ export default function TeacherAssignmentsPage() {
 
   const submit = async () => {
     setMsg("");
+    if (form.audience_kind === "students" && form.student_ids.length === 0) {
+      setMsg("✗ Elige al menos un estudiante");
+      return;
+    }
     try {
       await teacherApi.createAssignment({
         title: form.title,
         description: form.description || undefined,
         instructions: form.instructions || undefined,
         level_id: form.level_id ? parseInt(form.level_id) : null,
-        series_id: form.series_id || null,  // V3.9.46
+        series_id: form.audience_kind === "students" ? null : form.series_id || null,  // V3.9.46
+        ...(estudiantesParaEnviar(form) ? { student_ids: estudiantesParaEnviar(form) } : {}),
         max_score: form.max_score,
         due_at: form.due_at ? new Date(form.due_at).toISOString() : null,
       });
       setMsg("✓ Tarea creada");
       setShowModal(false);
-      setForm({ title: "", description: "", instructions: "", course_id: "", level_id: "", series_id: null, max_score: 100, due_at: "" });
+      setForm({ title: "", description: "", instructions: "", course_id: "", level_id: "", series_id: null, audience_kind: "teacher", student_ids: [], max_score: 100, due_at: "" });
       load();
     } catch (e: any) { setMsg("✗ " + e.message); }
   };
@@ -104,7 +112,10 @@ export default function TeacherAssignmentsPage() {
             <Card key={a.id}>
               <CardBody className="flex items-center gap-3 flex-wrap">
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold">{a.title}</h3>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="font-semibold">{a.title}</h3>
+                    <InsigniaAudiencia item={a} />
+                  </div>
                   <p className="text-xs text-slate-500 mt-1">
                     Máx: {a.max_score} pts · Entregadas: {a.submitted} · Calificadas: {a.graded}
                     {a.due_at && ` · Vence: ${new Date(a.due_at).toLocaleDateString("es")}`}
@@ -147,8 +158,14 @@ export default function TeacherAssignmentsPage() {
           {form.level_id && (
             <SelectorAudiencia
               levelId={form.level_id}
-              value={{ series_id: form.series_id }}
-              onChange={(v) => setForm({ ...form, series_id: v.series_id || null })}
+              value={{ series_id: form.series_id, audience_kind: form.audience_kind, student_ids: form.student_ids }}
+              onChange={(v) => setForm({
+                ...form,
+                series_id: v.series_id || null,
+                audience_kind: v.audience_kind || "teacher",
+                student_ids: v.student_ids || [],
+              })}
+              permitirIndividual
               etiquetaTodos="Todos mis estudiantes de este nivel"
             />
           )}
@@ -162,5 +179,21 @@ export default function TeacherAssignmentsPage() {
         </div>
       </Modal>
     </>
+  );
+}
+
+function InsigniaAudiencia({ item }: { item: any }) {
+  const a = insigniaAudiencia(item);
+  const estilo =
+    a.tipo === "students"
+      ? "bg-violet-50 text-violet-700 border-violet-200"
+      : a.tipo === "series"
+        ? "bg-sky-50 text-sky-700 border-sky-200"
+        : "bg-slate-50 text-slate-600 border-slate-200";
+  return (
+    <span className={`inline-flex items-center gap-1 text-[11px] font-semibold border rounded-full px-2 py-0.5 ${estilo}`} data-insignia-audiencia={a.tipo}>
+      <span aria-hidden="true">{a.icono}</span>
+      {a.texto}
+    </span>
   );
 }
