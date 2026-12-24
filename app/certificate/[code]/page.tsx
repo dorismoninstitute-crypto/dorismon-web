@@ -2,7 +2,9 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { certificates } from "@/lib/api";
+import { certificates, API_URL } from "@/lib/api";
+import { formatearFechaCertificado, urlPdfCertificado } from "@/lib/certificado";
+import { Download } from "lucide-react";
 
 export default function VerifyCertificatePage() {
   const params = useParams();
@@ -69,7 +71,7 @@ export default function VerifyCertificatePage() {
             <div className="flex flex-wrap justify-center gap-6 text-sm border-t border-white/20 pt-6">
               <div>
                 <p className="text-xs opacity-70 uppercase tracking-wider">Fecha</p>
-                <p className="font-bold">{new Date(cert.issued_at).toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" })}</p>
+                <p className="font-bold">{formatearFechaCertificado(cert.issued_at)}</p>
               </div>
               <div>
                 <p className="text-xs opacity-70 uppercase tracking-wider">Horas</p>
@@ -86,6 +88,19 @@ export default function VerifyCertificatePage() {
             <p className="text-xs font-mono opacity-60 mt-8">{cert.code}</p>
           </div>
         </div>
+
+        {API_URL && (
+          <div className="text-center mt-6">
+            <a
+              href={urlPdfCertificado(cert.code)}
+              download={"Certificado-Dorismon-" + cert.code + ".pdf"}
+              className="inline-flex items-center gap-2 px-6 py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm rounded-xl shadow-sm transition"
+            >
+              <Download className="w-4 h-4" />
+              Descargar PDF
+            </a>
+          </div>
+        )}
 
         <div className="text-center mt-6 text-sm text-slate-500">
           Verificación pública · <Link href="/" className="text-brand-600 font-semibold hover:underline">Dorismon Institute</Link>

@@ -2,6 +2,9 @@
 import { useEffect, useState } from "react";
 import { adminApi, adminHelpers, safeArray } from "@/lib/api";
 import { LoadingScreen, ErrorBox, EmptyState, PageHeader, Card, CardBody, Badge, Button, Select, Input, Modal, SuccessBox } from "@/components/ui";
+import { API_URL } from "@/lib/api";
+import { formatearFechaCertificado, urlPdfCertificado } from "@/lib/certificado";
+import { Download } from "lucide-react";
 
 export default function AdminCertificatesPage() {
   const [items, setItems] = useState<any[]>([]);
@@ -86,7 +89,7 @@ export default function AdminCertificatesPage() {
           ? { confirmar_incompleto: true, exception_reason: motivoExc }
           : {}),
       });
-      setMsg(`✓ Certificado emitido: ${r.code}`);
+      setMsg(`✓ Certificado emitido: ${r.code}` + (r?.warning ? ` — Aviso: ${r.warning}` : ""));
       setShow(false);
       setAviso(null);
       setForm({ student_id: "", course_id: "", level_id: "", hours: 120, final_grade: 0 });
@@ -167,8 +170,19 @@ export default function AdminCertificatesPage() {
                     <p className="text-xs text-slate-500">{c.course_name} · Nivel {c.level_code} · {c.hours} horas</p>
                     <p className="text-xs font-mono text-slate-400 mt-1">{c.code}</p>
                   </div>
+                  {!c.revoked && API_URL && c.code && (
+                    <a
+                      href={urlPdfCertificado(c.code)}
+                      download={"Certificado-Dorismon-" + c.code + ".pdf"}
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-700 bg-brand-50 hover:bg-brand-100 px-3 py-2 rounded-lg transition whitespace-nowrap flex-shrink-0"
+                      title="Descargar el certificado en PDF"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Descargar </span>PDF
+                    </a>
+                  )}
                   <div className="text-right flex-shrink-0">
-                    <p className="text-xs text-slate-500">{new Date(c.issued_at).toLocaleDateString("es")}</p>
+                    <p className="text-xs text-slate-500">{formatearFechaCertificado(c.issued_at, { corta: true })}</p>
                     {c.final_grade && <p className="text-sm font-bold text-emerald-600">{c.final_grade}%</p>}
                     {/* V3.9.28: anular un certificado emitido por error */}
                     {c.revoked ? (
