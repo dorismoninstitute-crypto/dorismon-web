@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { adminApi, adminEdit, adminHelpers, adminContent, adminClassSeries, adminPrivateClasses, safeArray, safeObj, api } from "@/lib/api";
 import { Repeat, User as UserIcon, Plus, X, MessageCircle } from "lucide-react";
+import { cargarTodosLosUsuarios, filtrarEstudiantes } from "@/lib/adminUsuarios";  // INV-17
+import Avatar from "@/components/Avatar";
 import { enlaceWhatsApp, normalizarTelefonoWA, mensajeWhatsAppClase, formatearFechaHoraCortaRD, esHoyRD } from "@/lib/whatsapp";
 import { LoadingScreen, ErrorBox, EmptyState, PageHeader, Card, CardBody, Badge, Button, Input, Textarea, Select, Modal, SuccessBox, ConfirmModal, showToast, MeetingUrlGuide, MeetingUrlInput } from "@/components/ui";
 import SelectorVideo from "@/components/SelectorVideo";  // V3.9.32
@@ -193,6 +195,8 @@ export default function AdminSessionsPage() {
   const [reschedClassrooms, setReschedClassrooms] = useState<any[]>([]);
   const [reschedSaving, setReschedSaving] = useState(false);
   const [studentsList, setStudentsList] = useState<any[]>([]);  // V1.7 para privadas
+  const [studentsError, setStudentsError] = useState("");  // INV-17: aviso si falla la carga
+  const [privateStudentQuery, setPrivateStudentQuery] = useState("");  // buscador de estudiante (clase privada)
   const [seriesForm, setSeriesForm] = useState<any>({
     name: "", course_id: "", level_id: "", teacher_id: "",
     days_of_week: [], start_time_hhmm: "19:00", duration_min: 90,
@@ -642,16 +646,23 @@ export default function AdminSessionsPage() {
   // V1.7: Abrir modal de clase privada
   const openPrivate = async () => {
     try {
+      // INV-17: antes se pedía limit=500, pero GET /admin/users acepta máximo
+      // 100 → 422 y el .catch lo ocultaba, dejando el selector vacío.
+      // Ahora se pagina de a 100 y, si falla de verdad, se avisa.
       const [ts, cs, us, bs] = await Promise.all([
         adminHelpers.teachers().catch(() => []),
         adminApi.courses().catch(() => []),
-        adminApi.users({ page: 1, limit: 500, role: "student" }).catch(() => ({ items: [] })),
+        cargarTodosLosUsuarios((p) => adminApi.users(p), "student")
+          .then((r) => ({ ok: true, usuarios: r.usuarios }))
+          .catch(() => ({ ok: false, usuarios: [] as any[] })),
         adminApi.branches().catch(() => []),
       ]);
       setTeachers(safeArray(ts));
       setCourses(safeArray(cs));
-      setStudentsList(safeArray((us as any).items));
+      setStudentsList(us.usuarios);
+      setStudentsError(us.ok ? "" : "No se pudo cargar la lista de estudiantes. Revisa tu conexión y vuelve a abrir esta ventana.");
       setBranches(safeArray(bs));
+      setPrivateStudentQuery("");
       setShowMenu(false);
       setShowPrivate(true);
     } catch (e: any) { showToast("error", "Error al cargar: " + e.message); }
@@ -760,6 +771,7 @@ export default function AdminSessionsPage() {
       await adminPrivateClasses.create(body);
       showToast("success", "✅ Clase privada creada");
       setShowPrivate(false);
+      setPrivateStudentQuery("");
       load();
     } catch (e: any) { showToast("error", e.message); }
   };
@@ -1977,12 +1989,99 @@ export default function AdminSessionsPage() {
       </Modal>
 
       {/* V1.7: Modal Clase privada */}
-      <Modal open={showPrivate} onClose={() => setShowPrivate(false)} title="👤 Crear clase privada 1-a-1" size="lg">
+      <Modal open={showPrivate} onClose={() => { setShowPrivate(false); setPrivateStudentQuery(""); }} title="👤 Crear clase privada 1-a-1" size="lg">
         <div className="space-y-3">
-          <Select label="Estudiante *" value={privateForm.student_id} onChange={(e: any) => setPrivateForm({ ...privateForm, student_id: e.target.value })}>
-            <option value="">Seleccionar estudiante...</option>
-            {studentsList.map((s: any) => <option key={s.id} value={s.id}>{s.full_name} ({s.email})</option>)}
-          </Select>
+          {/* Estudiante con buscador por nombre o correo (cómodo en celular) */}
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-1.5">Estudiante *</label>
+            {(() => {
+              const elegido = studentsList.find((s: any) => String(s.id) === String(privateForm.student_id));
+              if (privateForm.student_id && elegido) {
+                return (
+                  <div className="flex items-center gap-3 p-3 rounded-xl border-2 border-brand-500 bg-brand-50">
+                    <Avatar name={elegido.full_name} url={elegido.avatar_url} gender={elegido.gender} size="sm" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-bold text-slate-800 truncate">✓ {elegido.full_name}</p>
+                      <p className="text-xs text-slate-500 truncate">{elegido.email}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => { setPrivateForm({ ...privateForm, student_id: "" }); setPrivateStudentQuery(""); }}
+                      className="text-xs font-bold text-brand-700 bg-white border border-brand-200 rounded-lg px-3 py-2 hover:bg-brand-100 transition flex-shrink-0"
+                    >
+                      Cambiar
+                    </button>
+                  </div>
+                );
+              }
+              const filtrados = filtrarEstudiantes(studentsList, privateStudentQuery);
+              return (
+                <>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">🔍</span>
+                    <input
+                      type="search"
+                      inputMode="search"
+                      autoComplete="off"
+                      aria-label="Buscar estudiante por nombre o correo"
+                      placeholder="Buscar por nombre o correo..."
+                      value={privateStudentQuery}
+                      onChange={(e) => setPrivateStudentQuery(e.target.value)}
+                      className="w-full pl-9 pr-10 py-2.5 rounded-lg border border-slate-300 bg-white text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition [&::-webkit-search-cancel-button]:hidden"
+                    />
+                    {privateStudentQuery && (
+                      <button
+                        type="button"
+                        aria-label="Limpiar búsqueda"
+                        onClick={() => setPrivateStudentQuery("")}
+                        className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center text-slate-400 hover:text-slate-700 rounded-lg"
+                      >
+                        <X size={16} />
+                      </button>
+                    )}
+                  </div>
+                  {studentsList.length > 0 && (
+                    <div className="mt-2 border border-slate-200 rounded-xl overflow-hidden max-h-56 overflow-y-auto overscroll-contain">
+                      {filtrados.map((s: any) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => { setPrivateForm({ ...privateForm, student_id: s.id }); setPrivateStudentQuery(""); }}
+                          className="w-full flex items-center gap-3 text-left px-3 py-2.5 border-b border-slate-100 last:border-0 hover:bg-slate-50 active:bg-brand-50 transition"
+                        >
+                          <Avatar name={s.full_name} url={s.avatar_url} gender={s.gender} size="sm" />
+                          <span className="flex-1 min-w-0">
+                            <span className="block text-sm font-medium text-slate-800 truncate">{s.full_name}</span>
+                            <span className="block text-xs text-slate-400 truncate">{s.email}</span>
+                          </span>
+                        </button>
+                      ))}
+                      {filtrados.length === 0 && (
+                        <p className="px-3 py-3 text-sm text-slate-500 text-center">
+                          Nadie coincide con «{privateStudentQuery.trim()}».
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  {studentsList.length > 0 && (
+                    <p className="text-xs text-slate-500 mt-1.5">
+                      {privateStudentQuery.trim()
+                        ? "Mostrando " + filtrados.length + " de " + studentsList.length + " estudiantes"
+                        : studentsList.length + " estudiante" + (studentsList.length === 1 ? "" : "s") + " · escribe para buscar"}
+                    </p>
+                  )}
+                </>
+              );
+            })()}
+          </div>
+          {/* INV-17: avisar si la carga falló o si no hay estudiantes activos */}
+          {studentsError ? (
+            <ErrorBox message={studentsError} />
+          ) : studentsList.length === 0 ? (
+            <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+              No hay estudiantes activos para asignar a una clase privada.
+            </p>
+          ) : null}
 
           <Select label="Profesor *" value={privateForm.teacher_id} onChange={(e: any) => setPrivateForm({ ...privateForm, teacher_id: e.target.value })}>
             <option value="">Seleccionar...</option>
