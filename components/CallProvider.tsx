@@ -35,6 +35,10 @@ import {
 } from "@/components/InteraccionClase";
 // GATE 6F-B — vocabulario, frases, notas y enlaces de la clase (la base es la fuente de verdad)
 import { useContenidoClase, BotonContenido, PanelContenido, IndicadorContenido } from "@/components/ContenidoClase";
+// Pizarra en vivo — escribir y explicar dentro de la videollamada (canal de datos de LiveKit)
+import {
+  usePizarra, BotonPizarra, VistaPizarra, usePantallaCompartida, AvisoPizarraOculta,
+} from "@/components/PizarraClase";
 import {
   Minimize2, Maximize2, PhoneOff, Users, Hand, AlertTriangle, Loader2, GripVertical,
   ZoomIn, ZoomOut, Columns2, MoreVertical, LifeBuoy, WifiOff, VideoOff, MicOff, X,
@@ -964,6 +968,29 @@ function ContenidoLlamada({
   const [panel, setPanel] = useState(false);
   const cc = useContenidoClase(sessionId);            // GATE 6F-B
   const [contenido, setContenido] = useState(false);  // GATE 6F-B — panel "Contenido de la clase"
+  // Pizarra en vivo
+  const pz = usePizarra(!!datos.is_moderator);
+  const pantallaCompartida = usePantallaCompartida();
+  // Si alguien empieza a compartir pantalla con la pizarra abierta, se muestra la
+  // pantalla (sin cerrar la pizarra); "Ver la pizarra" vuelve a ella.
+  const [verPantallaEncima, setVerPantallaEncima] = useState(false);
+  const compartiaAntes = useRef(false);
+  useEffect(() => {
+    if (pantallaCompartida && !compartiaAntes.current) setVerPantallaEncima(true);
+    if (!pantallaCompartida) setVerPantallaEncima(false);
+    compartiaAntes.current = pantallaCompartida;
+  }, [pantallaCompartida]);
+  const pizarraVisible = pz.visible && !(pantallaCompartida && verPantallaEncima);
+  const alternarPizarra = () => {
+    setMenu(false); setHerramientas(false); setContenido(false); setPanel(false);
+    if (datos.is_moderator) {
+      if (pz.estado.open) pz.cerrarParaTodos();
+      else { pz.abrirParaTodos(); setVerPantallaEncima(false); }
+    } else {
+      pz.setOcultaLocal(pizarraVisible);
+      if (!pizarraVisible) setVerPantallaEncima(false);
+    }
+  };
   // V3.9.28: acercar la pantalla compartida (útil en celular, donde una
   // pantalla de computadora completa se ve diminuta)
   const [acercar, setAcercar] = useState(false);
@@ -1121,6 +1148,7 @@ function ContenidoLlamada({
           <BotonCompartirPantalla esModerador={!!datos.is_moderator} />
           <VentanaFlotanteCompartir manos={manos} />
           <BotonSoloAudio compacto={dividida} />
+          <BotonPizarra pz={pz} activa={pizarraVisible} onAlternar={alternarPizarra} />
           <BotonMano miMano={miMano} onToggle={toggleMano} />
           <BotonReacciones onReaccion={reaccionar} />
           <BotonCambiarCamara />
@@ -1276,7 +1304,7 @@ function ContenidoLlamada({
         </div>
       )}
 
-      <div className={`flex-1 min-h-0 relative ds-lk-stage ${acercar ? "ds-zoom-share" : ""}`}>
+      <div className={`flex-1 min-h-0 relative ds-lk-stage ${acercar ? "ds-zoom-share" : ""} ${pizarraVisible ? "ds-pizarra-abierta" : ""} ${dividida ? "ds-split-llamada" : ""}`}>
         {/* Aviso de manos levantadas para el profesor. GATE 6F-A: dentro de la zona
             de video (antes, a 64 px del borde, tapaba los botones de la cabecera
             en el teléfono, donde la cabecera ocupa dos líneas). */}
@@ -1294,6 +1322,16 @@ function ContenidoLlamada({
           <VideoConference SettingsComponent={AplicarFoco} />
         </FocoContexto.Provider>
         <CapaReacciones reacciones={reacciones} />
+        {pizarraVisible && (
+          <VistaPizarra
+            pz={pz}
+            pantallaCompartida={pantallaCompartida}
+            onVerPantalla={() => setVerPantallaEncima(true)}
+          />
+        )}
+        {!pizarraVisible && pz.estado.open && (
+          <AvisoPizarraOculta onVer={() => { pz.setOcultaLocal(false); setVerPantallaEncima(false); }} />
+        )}
         {herramientas && datos.is_moderator && (
           <PanelHerramientas ix={ix} onClose={() => setHerramientas(false)} />
         )}
