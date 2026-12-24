@@ -33,7 +33,7 @@ function iniciales(nombre?: string | null) {
  * suben rápido y quedan dentro del límite del servidor.
  * Si el navegador no puede leerla, se sube el archivo original.
  */
-async function prepararFoto(file: File): Promise<File> {
+export async function prepararFoto(file: File): Promise<File> {
   try {
     const url = URL.createObjectURL(file);
     const img = await new Promise<HTMLImageElement>((res, rej) => {
