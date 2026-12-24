@@ -108,6 +108,7 @@ const adminGroups = [
   { section: "Académico", items: [
     { href: "/dashboard/admin/courses", label: "Cursos", Icon: BookOpen },
     { href: "/dashboard/admin/content", label: "Contenido", Icon: Layers },
+    { href: "/dashboard/teacher/materials", label: "Materiales", Icon: BookMarked },  // Subida directa de archivos
     { href: "/dashboard/admin/ai-content", label: "Generar contenido IA", Icon: Sparkles },
     { href: "/dashboard/admin/academic-overview", label: "Seguimiento académico", Icon: TrendingUp },
     { href: "/dashboard/admin/completions", label: "Finalizaciones", Icon: GraduationCap },

@@ -194,6 +194,49 @@ export async function apiUpload(path: string, file: File, fieldName = "file") {
   return data;
 }
 
+/**
+ * Subida directa de archivos en Materiales, con progreso (0-100) para la barra.
+ * Usa XMLHttpRequest porque fetch no informa del progreso de subida.
+ * Reintenta una vez si el token expiró, igual que `apiUpload`.
+ */
+export async function apiUploadConProgreso(
+  path: string,
+  file: File,
+  onProgress?: (pct: number) => void,
+  fieldName = "file",
+): Promise<any> {
+  olvidarCompartidas();
+  const enviar = (token: string | null) =>
+    new Promise<{ status: number; text: string }>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", `${API_URL}${path}`);
+      if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
+      };
+      xhr.onload = () => resolve({ status: xhr.status, text: xhr.responseText });
+      xhr.onerror = () => reject(new ApiError("No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.", 0));
+      xhr.ontimeout = () => reject(new ApiError("La subida tardó demasiado. Inténtalo de nuevo.", 0));
+      const fd = new FormData();
+      fd.append(fieldName, file);
+      xhr.send(fd);
+    });
+
+  let res = await enviar(getToken());
+  if (res.status === 401 && getRefreshToken()) {
+    const nuevo = await refreshAccessToken();
+    if (nuevo) res = await enviar(nuevo);
+  }
+  let data: any = null;
+  if (res.text) { try { data = JSON.parse(res.text); } catch { data = res.text; } }
+  if (res.status < 200 || res.status >= 300) {
+    const det = data && typeof data === "object" ? data.detail : null;
+    const msg = det || `Error ${res.status}`;
+    throw new ApiError(typeof msg === "string" ? msg : JSON.stringify(msg), res.status, det);
+  }
+  return data;
+}
+
 export const auth = {
   register: (body: any) => api("/auth/register", { method: "POST", body }),
   login: (body: { email: string; password: string }) =>
@@ -332,6 +375,9 @@ export const teacherApi = {
   materials: () => api("/teacher/materials", { auth: true }),
   uploadMaterial: (body: any) =>
     api("/teacher/materials", { method: "POST", body, auth: true }),
+  // Subida directa de archivos en Materiales (PDF, imágenes, documentos, audio)
+  uploadMaterialFile: (file: File, onProgress?: (pct: number) => void) =>
+    apiUploadConProgreso("/teacher/materials/upload-file", file, onProgress),
   observations: (studentId: string) =>
     api(`/teacher/observations/${studentId}`, { auth: true }),
   addObservation: (studentId: string, body: any) =>
