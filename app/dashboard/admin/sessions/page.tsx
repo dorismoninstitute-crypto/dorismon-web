@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { adminApi, adminEdit, adminHelpers, adminContent, adminClassSeries, adminPrivateClasses, safeArray, safeObj, api } from "@/lib/api";
 import { Repeat, User as UserIcon, Plus, X, MessageCircle } from "lucide-react";
+import { cargarTodosLosUsuarios } from "@/lib/adminUsuarios";  // INV-17
 import { enlaceWhatsApp, normalizarTelefonoWA, mensajeWhatsAppClase, formatearFechaHoraCortaRD, esHoyRD } from "@/lib/whatsapp";
 import { LoadingScreen, ErrorBox, EmptyState, PageHeader, Card, CardBody, Badge, Button, Input, Textarea, Select, Modal, SuccessBox, ConfirmModal, showToast, MeetingUrlGuide, MeetingUrlInput } from "@/components/ui";
 import SelectorVideo from "@/components/SelectorVideo";  // V3.9.32
@@ -193,6 +194,7 @@ export default function AdminSessionsPage() {
   const [reschedClassrooms, setReschedClassrooms] = useState<any[]>([]);
   const [reschedSaving, setReschedSaving] = useState(false);
   const [studentsList, setStudentsList] = useState<any[]>([]);  // V1.7 para privadas
+  const [studentsError, setStudentsError] = useState("");  // INV-17: aviso si falla la carga
   const [seriesForm, setSeriesForm] = useState<any>({
     name: "", course_id: "", level_id: "", teacher_id: "",
     days_of_week: [], start_time_hhmm: "19:00", duration_min: 90,
@@ -642,15 +644,21 @@ export default function AdminSessionsPage() {
   // V1.7: Abrir modal de clase privada
   const openPrivate = async () => {
     try {
+      // INV-17: antes se pedía limit=500, pero GET /admin/users acepta máximo
+      // 100 → 422 y el .catch lo ocultaba, dejando el selector vacío.
+      // Ahora se pagina de a 100 y, si falla de verdad, se avisa.
       const [ts, cs, us, bs] = await Promise.all([
         adminHelpers.teachers().catch(() => []),
         adminApi.courses().catch(() => []),
-        adminApi.users({ page: 1, limit: 500, role: "student" }).catch(() => ({ items: [] })),
+        cargarTodosLosUsuarios((p) => adminApi.users(p), "student")
+          .then((r) => ({ ok: true, usuarios: r.usuarios }))
+          .catch(() => ({ ok: false, usuarios: [] as any[] })),
         adminApi.branches().catch(() => []),
       ]);
       setTeachers(safeArray(ts));
       setCourses(safeArray(cs));
-      setStudentsList(safeArray((us as any).items));
+      setStudentsList(us.usuarios);
+      setStudentsError(us.ok ? "" : "No se pudo cargar la lista de estudiantes. Revisa tu conexión y vuelve a abrir esta ventana.");
       setBranches(safeArray(bs));
       setShowMenu(false);
       setShowPrivate(true);
@@ -1983,6 +1991,14 @@ export default function AdminSessionsPage() {
             <option value="">Seleccionar estudiante...</option>
             {studentsList.map((s: any) => <option key={s.id} value={s.id}>{s.full_name} ({s.email})</option>)}
           </Select>
+          {/* INV-17: avisar si la carga falló o si no hay estudiantes activos */}
+          {studentsError ? (
+            <ErrorBox message={studentsError} />
+          ) : studentsList.length === 0 ? (
+            <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+              No hay estudiantes activos para asignar a una clase privada.
+            </p>
+          ) : null}
 
           <Select label="Profesor *" value={privateForm.teacher_id} onChange={(e: any) => setPrivateForm({ ...privateForm, teacher_id: e.target.value })}>
             <option value="">Seleccionar...</option>
