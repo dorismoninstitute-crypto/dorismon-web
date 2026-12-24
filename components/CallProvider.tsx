@@ -16,6 +16,7 @@ import {
   debeReconectarSolo, esperaReintento,
 } from "@/lib/videoFluidez";
 import VentanaFlotanteCompartir from "@/components/VentanaFlotanteCompartir";
+import FotosCamaraApagada from "@/components/FotosCamaraApagada";  // Fotos de perfil con la cámara apagada
 import {
   SoloAudioProvider, BotonSoloAudio, SugerenciaSoloAudio, AvisoSoloAudio,
 } from "@/components/SoloAudio";
@@ -902,6 +903,7 @@ function CapaDeLlamada({
           info={estado.info}
           onEntrar={entrarDesdePrevia}
           onCancelar={onSalir}
+          avatarUrl={datos.avatar_url}
         />
       ) : (
       <LiveKitRoom
@@ -925,6 +927,7 @@ function CapaDeLlamada({
         <AplicarAltavoz deviceId={eleccion.salidaId} />
         <EvitarCortePorCongelacion />
         <RecordarMedios medios={mediosActuales} />
+        <FotosCamaraApagada />
         <SoloAudioProvider>
         <ContenidoLlamada
           sessionId={sessionId}

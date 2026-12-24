@@ -208,3 +208,55 @@
   .ds-split-llamada.ds-pizarra-abierta .lk-grid-layout > * { flex: 1 1 0; max-width: 260px; height: 100%; }
   .ds-split-llamada.ds-pizarra-abierta .ds-pizarra { top: 110px; right: 0; }
 }
+
+/* ===================================================================
+   Fotos de perfil en la videollamada (cámara apagada).
+   Círculo con la foto de la persona, o sus iniciales si no tiene foto.
+   =================================================================== */
+.ds-foto-video {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  object-fit: cover;
+  background-color: #1e293b;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  user-select: none;
+}
+.ds-foto-video-iniciales {
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background-image: linear-gradient(135deg, #2563eb, #1d4ed8);
+}
+/* Capa encima de la silueta de LiveKit; solo visible con la cámara apagada
+   porque vive dentro de .lk-participant-placeholder (LiveKit la muestra u oculta). */
+.lk-participant-placeholder > .ds-foto-video-capa {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  container-type: size;
+}
+.lk-participant-placeholder:has(> .ds-foto-video-capa) > svg { visibility: hidden; }
+.ds-foto-video-capa .ds-foto-video {
+  width: 38%;
+  height: 38%;
+  max-width: 160px;
+  max-height: 160px;
+  aspect-ratio: 1 / 1;
+  font-size: clamp(14px, 9cqmin, 44px);
+}
+@supports not (width: 1cqmin) {
+  .ds-foto-video-capa .ds-foto-video { width: 96px; height: 96px; font-size: 30px; }
+}
+/* Ventanita mini: cuadros pequeños */
+.ds-mini .ds-foto-video-capa .ds-foto-video { width: 48%; height: 48%; max-width: 72px; max-height: 72px; }
+/* Vista previa antes de entrar */
+.ds-foto-video-previa { width: 88px; height: 88px; font-size: 28px; }
+/* Ventana flotante al compartir pantalla (documento aparte: estilos en línea propios) */
+.ds-foto-video-pip { width: 64px; height: 64px; font-size: 22px; }
