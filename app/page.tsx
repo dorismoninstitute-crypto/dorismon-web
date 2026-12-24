@@ -2,6 +2,7 @@ import Link from "next/link";
 import Logo from "@/components/Logo";
 import { FadeIn } from "@/components/LandingAnimations";
 import SiteImageSlot from "@/components/SiteImageSlot";
+import { CapaTemporadaHero, InsigniaTemporada } from "@/components/CapaTemporada";  // Temas de temporada
 import LandingTestimonials from "@/components/LandingTestimonials";
 import {
   DrawPlatform, DrawNextClass, DrawProgress, DrawCertificate,
@@ -96,13 +97,18 @@ export default function Home() {
       </header>
 
       {/* ==================== HERO ==================== */}
-      <section className="bg-[#F1F4FD]">
-        <div className="max-w-6xl mx-auto px-4 py-12 md:py-16">
+      <section className="relative overflow-hidden bg-[#F1F4FD]">
+        {/* Temas de temporada: partículas detrás del texto y los botones */}
+        <CapaTemporadaHero />
+        <div className="relative z-10 max-w-6xl mx-auto px-4 py-12 md:py-16">
           <div className="grid md:grid-cols-2 gap-10 items-center">
             <FadeIn>
-              <div className="ds-pulse inline-flex items-center gap-2 bg-[#FFE3D6] text-[#993C1D] text-xs font-bold px-4 py-1.5 rounded-full mb-5">
-                <Gift className="w-3.5 h-3.5" />
-                Clase de prueba gratis
+              <div className="flex flex-wrap items-center gap-2 mb-5">
+                <div className="ds-pulse inline-flex items-center gap-2 bg-[#FFE3D6] text-[#993C1D] text-xs font-bold px-4 py-1.5 rounded-full">
+                  <Gift className="w-3.5 h-3.5" />
+                  Clase de prueba gratis
+                </div>
+                <InsigniaTemporada />
               </div>
 
               <h1 className="text-3xl md:text-[2.6rem] font-extrabold leading-[1.18] mb-4" style={{ color: TINTA }}>

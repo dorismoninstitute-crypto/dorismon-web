@@ -9,6 +9,7 @@ import { EntregasPendientes, EstudiantesEnRiesgo } from "@/components/PanelSegui
 import PanelFinalizaciones from "@/components/PanelFinalizaciones";  // V3.9.53
 import PendingAttendance from "@/components/PendingAttendance";
 import Avatar from "@/components/Avatar";
+import { BarraTemporada, SaludoTemporada } from "@/components/CapaTemporada";  // Temas de temporada
 import { aFecha, modalidadLegible, rangoHora, estadoClase, minutosHasta, useAhora } from "@/components/ClaseProfesor";  // GATE 2
 import {
   Calendar, FileText, Users, TrendingUp, Clock, BookOpen,
@@ -88,6 +89,7 @@ export default function TeacherDashboard() {
       {/* GATE 2 — Saludo compacto: lo primero que importa son las clases */}
       <div className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 rounded-2xl md:rounded-3xl px-4 py-3 md:px-6 md:py-4 mb-4 shadow-lifted">
         <div className="absolute top-0 right-0 w-48 h-48 bg-brand-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4" />
+        <BarraTemporada />
         <div className="relative flex items-center gap-3">
           <Avatar name={u.full_name} url={u.avatar_url} gender={u.gender} size="md" ring />
           <div className="flex-1 min-w-0">
@@ -101,6 +103,7 @@ export default function TeacherDashboard() {
                 <>Tienes <strong className="text-white">{today.length}</strong> {today.length === 1 ? "clase" : "clases"} hoy.</>
               )}
             </p>
+            <SaludoTemporada />
           </div>
         </div>
       </div>

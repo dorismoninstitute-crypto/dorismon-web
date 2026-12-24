@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from "react";
 import { adminApi, safeObj } from "@/lib/api";
 import { LoadingScreen, ErrorBox, PageHeader, Card, CardBody, Button, Input, SuccessBox, showToast } from "@/components/ui";
 import { Upload, Image as ImageIcon, X, Building2, Palette, Phone } from "lucide-react";
+import PanelTemaTemporada from "@/components/PanelTemaTemporada";  // Temas de temporada
 
 export default function AdminSettingsPage() {
   const [s, setS] = useState<any>(null);
@@ -204,6 +205,11 @@ export default function AdminSettingsPage() {
       </Card>
 
       <Button onClick={save} size="lg" className="w-full md:w-auto">💾 Guardar configuración</Button>
+
+      {/* TEMA DE TEMPORADA */}
+      <div className="mt-6">
+        <PanelTemaTemporada />
+      </div>
 
       <p className="text-xs text-slate-500 text-center mt-4">
         Los cambios se aplican inmediatamente en toda la plataforma.

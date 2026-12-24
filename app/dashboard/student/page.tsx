@@ -6,6 +6,7 @@ import { studentApi, studentPayments, placement, progress, events, publicApi, sa
 import { LoadingScreen, ErrorBox, EmptyState, Card, CardBody, Badge, Button, showToast, CalendarButton, JoinClassButton, tieneEntradaOnline, ClassLocation } from "@/components/ui";
 import MiProgresoNivel from "@/components/MiProgresoNivel";  // V3.9.53
 import Avatar from "@/components/Avatar";
+import { BarraTemporada, SaludoTemporada } from "@/components/CapaTemporada";  // Temas de temporada
 import AvisosTelefono from "@/components/AvisosTelefono";  // V3.9.29
 import AvisoNotificaciones from "@/components/AvisoNotificaciones";
 import { formatearFechaHoraLargaRD } from "@/lib/whatsapp";
@@ -182,6 +183,7 @@ export default function StudentDashboard() {
           progreso (se muestra una sola vez, en tu ruta). */}
       <div className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 rounded-2xl md:rounded-3xl px-4 py-3 md:px-6 md:py-4 mb-4 shadow-lifted">
         <div className="absolute top-0 right-0 w-48 h-48 bg-brand-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4" />
+        <BarraTemporada />
         <div className="relative flex items-center gap-3">
           <div className="flex-1 min-w-0">
             <h1 className="text-lg md:text-2xl font-black tracking-tight text-white leading-tight">
@@ -192,6 +194,7 @@ export default function StudentDashboard() {
                 ? <><strong className="text-white">{progressData.course_name}</strong> · {progressData.completed_modules}/{progressData.total_modules} módulos</>
                 : "Esperando inscripción a un curso."}
             </p>
+            <SaludoTemporada />
           </div>
           {levelCode && (
             <span className={`flex-shrink-0 px-3 py-1.5 rounded-xl ${theme.bg} text-white text-sm font-black shadow-card`}>
