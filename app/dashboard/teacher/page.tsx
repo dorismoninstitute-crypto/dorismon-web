@@ -89,7 +89,7 @@ export default function TeacherDashboard() {
       <div className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 rounded-2xl md:rounded-3xl px-4 py-3 md:px-6 md:py-4 mb-4 shadow-lifted">
         <div className="absolute top-0 right-0 w-48 h-48 bg-brand-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4" />
         <div className="relative flex items-center gap-3">
-          <Avatar name={u.full_name} gender={u.gender} size="md" ring />
+          <Avatar name={u.full_name} url={u.avatar_url} gender={u.gender} size="md" ring />
           <div className="flex-1 min-w-0">
             <h1 className="text-lg md:text-2xl font-black tracking-tight text-white leading-tight">
               ¡Hola, {firstName}! 👋
@@ -332,7 +332,7 @@ export default function TeacherDashboard() {
                 <div className="space-y-2">
                   {atRisk.slice(0, 5).map((s: any) => (
                     <div key={s.student_id} className="flex items-center gap-2 p-2 rounded-lg bg-white border border-amber-100">
-                      <Avatar name={s.student_name} gender={s.gender} size="sm" />
+                      <Avatar name={s.student_name} url={s.avatar_url} gender={s.gender} size="sm" />
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-bold truncate">{s.student_name}</p>
                         <p className="text-[10px] text-slate-500">{s.level_code} · {s.total_classes} clases</p>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { studentApi, studentPayments, placement, progress, events, publicApi, safeArray, safeObj, getLevelTheme } from "@/lib/api";
 import { LoadingScreen, ErrorBox, EmptyState, Card, CardBody, Badge, Button, showToast, CalendarButton, JoinClassButton, tieneEntradaOnline, ClassLocation } from "@/components/ui";
 import MiProgresoNivel from "@/components/MiProgresoNivel";  // V3.9.53
+import Avatar from "@/components/Avatar";
 import AvisosTelefono from "@/components/AvisosTelefono";  // V3.9.29
 import AvisoNotificaciones from "@/components/AvisoNotificaciones";
 import { formatearFechaHoraLargaRD } from "@/lib/whatsapp";
@@ -274,8 +275,11 @@ export default function StudentDashboard() {
                 <span className="inline-flex items-center gap-1.5 font-semibold whitespace-nowrap"><Clock size={14} />{rangoHora(ns)}</span>
                 <span className="whitespace-nowrap">{modalidadLegible(ns.modality)}</span>
               </p>
-              <p className="text-xs text-white/80 mt-1">
-                👨‍🏫 {ns.teacher_name}
+              <p className="text-xs text-white/80 mt-1 flex items-center gap-1.5">
+                {ns.teacher_avatar_url
+                  ? <Avatar name={ns.teacher_name} url={ns.teacher_avatar_url} size="xs" />
+                  : <span>👨‍🏫</span>}
+                {ns.teacher_name}
               </p>
               {ns.modality === "hibrida" ? (
                 <div className="grid sm:grid-cols-2 gap-3 mt-4">
@@ -350,7 +354,12 @@ export default function StudentDashboard() {
             <div className="flex-1 min-w-0">
               <h3 className="font-black text-lg text-emerald-900 mb-1">¡Tu clase de prueba está agendada! ✅</h3>
               <div className="text-sm text-emerald-800 space-y-0.5 mb-3">
-                {trialInfo.teacher_name && <p><strong>👨‍🏫 Profesor:</strong> {trialInfo.teacher_name}</p>}
+                {trialInfo.teacher_name && (
+                  <p className="flex items-center gap-1.5">
+                    {trialInfo.teacher_avatar_url && <Avatar name={trialInfo.teacher_name} url={trialInfo.teacher_avatar_url} size="xs" />}
+                    <span><strong>👨‍🏫 Profesor:</strong> {trialInfo.teacher_name}</span>
+                  </p>
+                )}
                 {trialInfo.scheduled_at && (
                   <p><strong>📅 Fecha:</strong> {formatearFechaHoraLargaRD(trialInfo.scheduled_at)}</p>
                 )}
@@ -631,7 +640,12 @@ export default function StudentDashboard() {
                     <span className="font-semibold whitespace-nowrap">{rangoHora(c)}</span>
                     <span className="whitespace-nowrap">{modalidadLegible(c.modality)}</span>
                   </p>
-                  <p className="text-xs text-slate-500 mt-0.5">👨‍🏫 {c.teacher_name}</p>
+                  <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
+                    {c.teacher_avatar_url
+                      ? <Avatar name={c.teacher_name} url={c.teacher_avatar_url} size="xs" />
+                      : <span>👨‍🏫</span>}
+                    {c.teacher_name}
+                  </p>
                   {/* V3.0.3: ubicación si es presencial */}
                   {c.location && (c.modality === "presencial" || c.modality === "hibrida") && (
                     <div className="mt-1">
@@ -856,7 +870,12 @@ export default function StudentDashboard() {
                   <Clock size={12} />
                   {e.starts_at_utc && new Date(e.starts_at_utc).toLocaleString("es", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: true })}
                 </div>
-                <p className="text-xs text-slate-600 mb-2 truncate">👨‍🏫 {e.teacher_name}</p>
+                <p className="text-xs text-slate-600 mb-2 truncate flex items-center gap-1.5">
+                  {e.teacher_avatar_url
+                    ? <Avatar name={e.teacher_name} url={e.teacher_avatar_url} size="xs" />
+                    : <span>👨‍🏫</span>}
+                  {e.teacher_name}
+                </p>
                 {e.i_am_registered ? (
                   <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded">
                     <CheckCircle2 size={11} /> Anotado

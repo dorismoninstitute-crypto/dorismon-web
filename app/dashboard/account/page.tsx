@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { auth, profileApi } from "@/lib/api";
 import { LoadingScreen, ErrorBox, PageHeader, Card, CardBody, Input, Button, showToast } from "@/components/ui";
-import Avatar from "@/components/Avatar";
+import FotoPerfil, { EVENTO_AVATAR } from "@/components/FotoPerfil";
 import { User as UserIcon, Phone, Mail, Lock, Save, Briefcase } from "lucide-react";
 
 export default function AccountPage() {
@@ -17,6 +17,17 @@ export default function AccountPage() {
   // Form contraseña
   const [pwForm, setPwForm] = useState({ current_password: "", new_password: "", confirm: "" });
   const [savingPw, setSavingPw] = useState(false);
+
+  // Foto de perfil: si se cambia desde el menú lateral (o desde aquí), se
+  // refleja al instante en esta pantalla.
+  useEffect(() => {
+    const alCambiar = (e: Event) => {
+      const url = (e as CustomEvent).detail?.avatar_url ?? null;
+      setUser((prev: any) => (prev ? { ...prev, avatar_url: url } : prev));
+    };
+    window.addEventListener(EVENTO_AVATAR, alCambiar);
+    return () => window.removeEventListener(EVENTO_AVATAR, alCambiar);
+  }, []);
 
   useEffect(() => {
     auth.me()
@@ -86,18 +97,24 @@ export default function AccountPage() {
 
   return (
     <>
-      <PageHeader title="Mi cuenta" subtitle="Configurá tu perfil y seguridad" />
+      <PageHeader title="Mi cuenta" subtitle="Configura tu perfil y seguridad" />
 
       <div className="grid lg:grid-cols-3 gap-5">
         {/* Columna izquierda: avatar y datos básicos */}
         <div className="lg:col-span-1">
-          <Card>
-            <CardBody className="text-center py-8">
-              <div className="flex justify-center mb-4">
-                <Avatar name={user.full_name} gender={profileForm.gender || user.gender} size="xl" ring />
-              </div>
+          {/* Foto de perfil: visible y editable para cualquier rol */}
+          <FotoPerfil
+            nombre={user.full_name}
+            avatarUrl={user.avatar_url}
+            onChange={(url) => setUser((prev: any) => (prev ? { ...prev, avatar_url: url } : prev))}
+            descripcionConFoto="Así te ven los demás en la plataforma."
+            className=""
+          />
+
+          <Card className="mt-4">
+            <CardBody className="text-center py-5">
               <h2 className="text-xl font-extrabold text-slate-900">{user.full_name}</h2>
-              <p className="text-sm text-slate-500 mb-3">{user.email}</p>
+              <p className="text-sm text-slate-500 mb-3 break-all">{user.email}</p>
               <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-brand-50 text-brand-700">
                 {roleLabel}
               </span>
@@ -126,14 +143,6 @@ export default function AccountPage() {
             </CardBody>
           </Card>
 
-          {/* V1.6.4: Aviso de upload futuro */}
-          <Card className="mt-4 bg-brand-50 border-brand-100">
-            <CardBody>
-              <p className="text-xs text-brand-700">
-                💡 <strong>Próximamente:</strong> Vas a poder subir tu foto de perfil real desde acá. Mientras tanto, el avatar se genera con tus iniciales.
-              </p>
-            </CardBody>
-          </Card>
         </div>
 
         {/* Columna derecha: forms */}

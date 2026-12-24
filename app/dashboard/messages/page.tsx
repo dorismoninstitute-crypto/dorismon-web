@@ -129,14 +129,15 @@ export default function MessagesPage() {
               {items.map((m: any) => {
                 const unread = tab === "inbox" && !m.read_at;
                 const personName = tab === "inbox" ? m.from_name : m.to_name;
-                const personGender = tab === "inbox" ? m.from_gender : null;
+                const personGender = tab === "inbox" ? m.from_gender : m.to_gender;
+                const personAvatar = tab === "inbox" ? m.from_avatar_url : m.to_avatar_url;
                 return (
                   <button
                     key={m.id}
                     onClick={() => openMessage(m)}
                     className={`w-full text-left p-4 hover:bg-slate-50 transition flex gap-3 items-start ${unread ? "bg-brand-50" : ""}`}
                   >
-                    <Avatar name={personName} gender={personGender} size="md" />
+                    <Avatar name={personName} url={personAvatar} gender={personGender} size="md" />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap mb-1">
                         <p className={`text-sm ${unread ? "font-extrabold text-slate-900" : "font-semibold text-slate-700"}`}>
@@ -211,7 +212,7 @@ export default function MessagesPage() {
         {openMsg && (
           <div className="space-y-3">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-              <Avatar name={tab === "inbox" ? openMsg.from_name : openMsg.to_name} gender={openMsg.from_gender} size="md" />
+              <Avatar name={tab === "inbox" ? openMsg.from_name : openMsg.to_name} url={tab === "inbox" ? openMsg.from_avatar_url : openMsg.to_avatar_url} gender={tab === "inbox" ? openMsg.from_gender : openMsg.to_gender} size="md" />
               <div className="flex-1 min-w-0">
                 <p className="font-bold text-sm">
                   {tab === "inbox" ? `De: ${openMsg.from_name}` : `Para: ${openMsg.to_name}`}

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { adminHelpers, safeArray } from "@/lib/api";
 import { LoadingScreen, ErrorBox, PageHeader, Card, CardBody, Badge } from "@/components/ui";
+import Avatar from "@/components/Avatar";
 
 export default function TeachersSchedulePage() {
   const [teachers, setTeachers] = useState<any[]>([]);
@@ -49,9 +50,7 @@ export default function TeachersSchedulePage() {
               <CardBody>
                 <div className="flex items-start justify-between gap-3 flex-wrap">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-brand-500 text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
-                      {(t.teacher_name || "?").split(" ").map((w: string) => w[0]).join("").slice(0, 2)}
-                    </div>
+                    <Avatar name={t.teacher_name} url={t.teacher_avatar_url} size="md" fallbackClassName="bg-brand-500" />
                     <div>
                       <p className="font-bold text-slate-900">{t.teacher_name}</p>
                       <p className="text-xs text-slate-500">{t.email}</p>

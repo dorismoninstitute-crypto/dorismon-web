@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { Camera, Trash2, Loader2 } from "lucide-react";
-import { studentProfileApi } from "@/lib/api";
+import { myAvatarApi } from "@/lib/api";
 import { Card, CardBody, Button, showToast } from "@/components/ui";
 
 const TIPOS = ["image/jpeg", "image/png", "image/webp"];
@@ -62,14 +62,23 @@ export async function prepararFoto(file: File): Promise<File> {
   }
 }
 
+/**
+ * Foto de perfil propia: sirve para cualquier rol (admin, profesor o
+ * estudiante) porque usa POST/DELETE /auth/me/avatar.
+ */
 export default function FotoPerfil({
   nombre,
   avatarUrl,
   onChange,
+  descripcionConFoto = "Así te ven tus profesores y el instituto.",
+  className = "mb-5",
 }: {
   nombre?: string | null;
   avatarUrl?: string | null;
   onChange: (url: string | null) => void;
+  /** Texto cuando ya hay foto (en «Mi cuenta» sirve para cualquier rol). */
+  descripcionConFoto?: string;
+  className?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [subiendo, setSubiendo] = useState(false);
@@ -104,7 +113,7 @@ export default function FotoPerfil({
         setMsg({ tipo: "error", texto: "No pudimos leer esa foto. Prueba con una JPG o PNG." });
         return;
       }
-      const r: any = await studentProfileApi.uploadAvatar(lista);
+      const r: any = await myAvatarApi.upload(lista);
       setFalloImg(false);
       onChange(r.avatar_url || null);
       avisarCambioAvatar(r.avatar_url || null);
@@ -122,7 +131,7 @@ export default function FotoPerfil({
     setMsg(null);
     setQuitando(true);
     try {
-      await studentProfileApi.deleteAvatar();
+      await myAvatarApi.remove();
       onChange(null);
       avisarCambioAvatar(null);
       setMsg({ tipo: "ok", texto: "Tu foto se quitó. Ahora se ven tus iniciales." });
@@ -134,7 +143,7 @@ export default function FotoPerfil({
   };
 
   return (
-    <Card className="mb-5">
+    <Card className={className}>
       <CardBody>
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left">
           <div className="relative flex-shrink-0">
@@ -165,7 +174,7 @@ export default function FotoPerfil({
             <h3 className="font-bold text-slate-900">Foto de perfil</h3>
             <p className="text-xs text-slate-500 mt-0.5">
               {tieneFoto
-                ? "Así te ven tus profesores y el instituto."
+                ? descripcionConFoto
                 : "Todavía no tienes foto. Por ahora se ven tus iniciales."}
             </p>
 

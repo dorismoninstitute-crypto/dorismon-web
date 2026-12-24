@@ -206,7 +206,7 @@ export default function AdminTeacherPaymentsPage() {
             <div className="divide-y divide-slate-100">
               {items.map((t: any) => (
                 <div key={t.teacher_id} className="p-4 flex items-center gap-3 hover:bg-slate-50 transition flex-wrap">
-                  <Avatar name={t.teacher_name} gender={t.gender} size="md" />
+                  <Avatar name={t.teacher_name} url={t.avatar_url} gender={t.gender} size="md" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="font-bold">{t.teacher_name}</p>
