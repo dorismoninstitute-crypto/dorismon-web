@@ -7,6 +7,7 @@ import { LoadingScreen } from "@/components/ui";
 import { CallProvider } from "@/components/CallProvider";  // V3.9.28
 import AvisoVersion from "@/components/AvisoVersion";  // GATE 5B
 import Avatar from "@/components/Avatar";
+import MiFotoModal from "@/components/MiFotoModal";
 import Logo from "@/components/Logo";
 import { NotificationCenter } from "@/components/NotificationCenter";
 import clsx from "clsx";
@@ -15,7 +16,7 @@ import {
   Target, BarChart3, GraduationCap, Bell, Settings, LogOut, Menu, Award,
   Users, Briefcase, MapPin, CreditCard, DollarSign, FileSearch, Wrench,
   ClipboardList, FolderKanban, FileEdit, BookMarked, Layers, Wallet,
-  MessageCircle, HelpCircle, Inbox, TrendingUp, Sparkles, Clock,
+  MessageCircle, HelpCircle, Camera, Inbox, TrendingUp, Sparkles, Clock,
   Image as ImageIcon, Quote, Repeat, ClipboardCheck,
   Video,  // GATE 6H-B
 } from "lucide-react";
@@ -145,6 +146,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [loaded, setLoaded] = useState(false);
   const [sinConexion, setSinConexion] = useState(false);  // v3.9.76: caída de red / servidor, NO sesión inválida
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [fotoModal, setFotoModal] = useState(false);  // Mi foto de perfil (cualquier rol)
 
   // Foto de perfil: se actualiza al instante cuando el estudiante la sube o la quita
   useEffect(() => {
@@ -279,11 +281,29 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </nav>
 
         <div className="p-4 border-t border-slate-100">
-          <div className="flex items-center gap-3 mb-3 px-2">
-            <Avatar name={u.full_name} url={u.avatar_url} gender={u.gender} size="md" />
+          <div className="flex items-center gap-3 mb-2 px-2">
+            <button
+              type="button"
+              onClick={() => setFotoModal(true)}
+              aria-label="Cambiar mi foto de perfil"
+              title="Cambiar mi foto de perfil"
+              className="relative flex-shrink-0 rounded-full focus:outline-none focus:ring-2 focus:ring-brand-400"
+            >
+              <Avatar name={u.full_name} url={u.avatar_url} gender={u.gender} size="md" />
+              <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-accent-500 text-white flex items-center justify-center ring-2 ring-white">
+                <Camera size={11} />
+              </span>
+            </button>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold truncate">{u.full_name}</p>
               <p className="text-xs text-slate-500 truncate">{u.email}</p>
+              <button
+                type="button"
+                onClick={() => setFotoModal(true)}
+                className="text-[11px] font-semibold text-brand-600 hover:text-brand-700 hover:underline"
+              >
+                {u.avatar_url ? "Cambiar foto" : "Agregar foto"}
+              </button>
             </div>
           </div>
           <button
@@ -460,6 +480,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </div>
     {/* GATE 5B — aviso de versión nueva; dentro de CallProvider para saber si hay clase */}
     <AvisoVersion />
+      <MiFotoModal
+        open={fotoModal}
+        onClose={() => setFotoModal(false)}
+        nombre={user?.full_name}
+        avatarUrl={user?.avatar_url}
+        onChange={(url) => setUser((prev: any) => (prev ? { ...prev, avatar_url: url } : prev))}
+      />
     </CallProvider>
   );
 }

@@ -724,6 +724,11 @@ export const studentProfileApi = {
   uploadAvatar: (file: File) => apiUpload("/student/profile/avatar", file),
   deleteAvatar: () => api("/student/profile/avatar", { method: "DELETE", auth: true }),
 };
+// Foto de perfil propia para cualquier rol (admin, profesor o estudiante)
+export const myAvatarApi = {
+  upload: (file: File) => apiUpload("/auth/me/avatar", file),
+  remove: () => api("/auth/me/avatar", { method: "DELETE", auth: true }),
+};
 export const adminStudentProfileApi = {
   get: (studentId: string) => api(`/admin/students/${studentId}/profile`, { auth: true }),
   update: (studentId: string, body: any) =>
