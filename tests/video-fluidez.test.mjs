@@ -4,10 +4,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
-  OPCIONES_SALA, OPCIONES_CAPTURA_PANTALLA, sugerirSoloAudio, calidadDebil,
+  OPCIONES_CAPTURA_PANTALLA, sugerirSoloAudio, calidadDebil,
   debeReconectarSolo, esperaReintento, MAX_REINTENTOS_AUTO,
   soporteVentanaFlotante, textoManos, TAMANO_VENTANA_FLOTANTE,
 } from "../lib/videoFluidez.ts";
+import { OPCIONES_SALA_HD as OPCIONES_SALA } from "../lib/livekitConfig.ts";
 import { VideoPresets, ScreenSharePresets, AudioPresets } from "livekit-client";
 
 const leer = (rel) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), "utf8").replace(/\r\n/g, "\n");
@@ -18,13 +19,12 @@ test("opciones de sala: adaptiveStream, dynacast y simulcast siguen activos", ()
   assert.equal(OPCIONES_SALA.publishDefaults.simulcast, true);
 });
 
-test("cámara a 540p (~800 kbps) con capas simulcast 180p y 360p", () => {
-  assert.equal(OPCIONES_SALA.videoCaptureDefaults.resolution.height, 540);
-  assert.equal(OPCIONES_SALA.publishDefaults.videoEncoding.maxBitrate, VideoPresets.h540.encoding.maxBitrate);
-  assert.ok(OPCIONES_SALA.publishDefaults.videoEncoding.maxBitrate <= 800_000);
+test("cámara a 720p HD con capas simulcast 180p, 360p y 540p", () => {
+  assert.equal(OPCIONES_SALA.videoCaptureDefaults.resolution.height, 720);
+  assert.equal(OPCIONES_SALA.publishDefaults.videoEncoding.maxBitrate, VideoPresets.h720.encoding.maxBitrate);
   assert.deepEqual(
     OPCIONES_SALA.publishDefaults.videoSimulcastLayers.map((p) => p.height),
-    [180, 360],
+    [180, 360, 540],
   );
 });
 

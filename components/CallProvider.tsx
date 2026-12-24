@@ -11,8 +11,9 @@ import {
   ConnectionState, ConnectionQuality, DisconnectReason, MediaDeviceFailure,
   ConnectionError, RoomEvent, Track,
 } from "livekit-client";
+import { OPCIONES_SALA_HD as OPCIONES_SALA } from "@/lib/livekitConfig";
 import {
-  OPCIONES_SALA, debeReconectarSolo, esperaReintento,
+  debeReconectarSolo, esperaReintento,
 } from "@/lib/videoFluidez";
 import VentanaFlotanteCompartir from "@/components/VentanaFlotanteCompartir";
 import {
@@ -148,8 +149,9 @@ function encajarMini(p: Punto, el: HTMLElement | null): Punto {
 }
 
 /** Fluidez — opciones de la sala (adaptiveStream + dynacast de GATE 6A, y ahora
- *  cámara 540p, pantalla 720p a 15 fps y audio optimizado para voz).
- *  Definidas en lib/videoFluidez.ts. Constante fuera del componente: LiveKitRoom
+ *  cámara 720p HD adaptativa con simulcast, pantalla 720p a 15 fps y audio
+ *  optimizado para voz). Ver lib/livekitConfig.ts.
+ *  Definidas en lib/livekitConfig.ts (reexportadas por lib/videoFluidez.ts). Constante fuera del componente: LiveKitRoom
  *  recrea la sala si cambian. */
 
 type TipoMedio = "camara" | "microfono" | "altavoz";
