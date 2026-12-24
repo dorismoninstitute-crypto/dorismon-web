@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { teacherApi, teacherNotes, safeArray, safeObj } from "@/lib/api";
 import { LoadingScreen, ErrorBox, PageHeader, Card, CardBody, Badge, Button, Textarea, showToast, ClassLocation } from "@/components/ui";
+import Avatar from "@/components/Avatar";
 
 const STATES = [
   { v: "present", label: "Presente", color: "bg-emerald-600", emoji: "✅" },
@@ -163,9 +164,7 @@ export default function AttendancePage() {
               {students.map((s: any) => (
                 <div key={s.student_id} className="p-3 bg-slate-50 rounded-lg flex flex-col gap-2">
                   <div className="flex items-center gap-3 flex-wrap">
-                    <div className="w-8 h-8 rounded-full bg-brand-500 text-white flex items-center justify-center font-bold text-xs">
-                      {(s.full_name || "?").split(" ").map((w: string) => w[0]).join("").slice(0, 2)}
-                    </div>
+                    <Avatar name={s.full_name} url={s.avatar_url} size="sm" fallbackClassName="bg-brand-500" />
                     <p className="flex-1 font-medium text-sm">{s.full_name}</p>
                     {/* V3.9.21: confirmó que asistirá */}
                     {s.confirmed && (

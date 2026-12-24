@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { events, safeArray } from "@/lib/api";
 import { LoadingScreen, ErrorBox, EmptyState, PageHeader, Card, CardBody, Badge, Button, ConfirmModal, showToast } from "@/components/ui";
+import Avatar from "@/components/Avatar";
 
 export default function StudentEventsPage() {
   const [items, setItems] = useState<any[]>([]);
@@ -96,7 +97,12 @@ export default function StudentEventsPage() {
                     <p>
                       📅 {date.toLocaleString("es", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hour12: true })}
                     </p>
-                    <p>👨‍🏫 {e.teacher_name}</p>
+                    <p className="flex items-center gap-1.5">
+                        {e.teacher_avatar_url
+                          ? <Avatar name={e.teacher_name} url={e.teacher_avatar_url} size="xs" />
+                          : <span>👨‍🏫</span>}
+                        {e.teacher_name}
+                      </p>
                   </div>
 
                   <div className="mb-3">

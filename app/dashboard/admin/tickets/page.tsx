@@ -172,7 +172,7 @@ export default function AdminTicketsPage() {
                         <Badge variant={STATUS_LABELS[t.status]?.color}>{STATUS_LABELS[t.status]?.label}</Badge>
                       </div>
                       <p className="text-xs text-slate-500 flex items-center gap-2 mb-2">
-                        <Avatar name={t.from_name} gender={t.from_gender} size="xs" />
+                        <Avatar name={t.from_name} url={t.from_avatar_url} gender={t.from_gender} size="xs" />
                         <span>{t.from_name}</span>
                         <span>·</span>
                         <span>{t.from_role === "student" ? "Estudiante" : t.from_role === "teacher" ? "Profesor" : "Admin"}</span>
@@ -209,7 +209,7 @@ export default function AdminTicketsPage() {
         {openTicket && (
           <div className="space-y-3">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-              <Avatar name={openTicket.from_name} gender={openTicket.from_gender} size="md" />
+              <Avatar name={openTicket.from_name} url={openTicket.from_avatar_url} gender={openTicket.from_gender} size="md" />
               <div className="flex-1 min-w-0">
                 <p className="font-bold text-sm">{openTicket.from_name}</p>
                 <p className="text-xs text-slate-500">

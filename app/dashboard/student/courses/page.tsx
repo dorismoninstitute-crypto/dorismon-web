@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { studentApi, safeArray } from "@/lib/api";
 import { LoadingScreen, ErrorBox, EmptyState, PageHeader, Card, CardBody, Badge } from "@/components/ui";
+import Avatar from "@/components/Avatar";
 
 export default function MyCoursesPage() {
   const [items, setItems] = useState<any[]>([]);
@@ -31,7 +32,12 @@ export default function MyCoursesPage() {
                 <h3 className="font-bold text-lg tracking-tight mb-1">{c.course_name}</h3>
                 <p className="text-sm text-slate-500 mb-3">{c.level_name}</p>
                 {c.teacher_name && (
-                  <p className="text-xs text-slate-500 mb-3">👨‍🏫 {c.teacher_name}</p>
+                  <p className="text-xs text-slate-500 mb-3 flex items-center gap-1.5">
+                    {c.teacher_avatar_url
+                      ? <Avatar name={c.teacher_name} url={c.teacher_avatar_url} size="xs" />
+                      : <span>👨‍🏫</span>}
+                    {c.teacher_name}
+                  </p>
                 )}
                 <div className="mb-2 flex justify-between text-xs">
                   <span className="text-slate-500">Progreso</span>

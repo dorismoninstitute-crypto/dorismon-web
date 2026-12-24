@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { teacherStudents, practiceApi, safeArray, getLevelTheme } from "@/lib/api";
 import { LoadingScreen, ErrorBox, EmptyState, PageHeader, Card, CardBody, Badge } from "@/components/ui";
+import Avatar from "@/components/Avatar";
 
 export default function TeacherStudentsPage() {
   const [items, setItems] = useState<any[]>([]);
@@ -84,9 +85,8 @@ export default function TeacherStudentsPage() {
                     const t = getLevelTheme(s.level_code);
                     return (
                       <div key={s.student_id} className={`p-4 flex items-center gap-3 flex-wrap ${s.is_paused ? "opacity-60" : ""}`}>
-                        <div className={`w-12 h-12 rounded-2xl ${t.bg} text-white flex items-center justify-center font-extrabold flex-shrink-0`}>
-                          {(s.full_name || "?").split(" ").map((w: string) => w[0]).join("").slice(0, 2)}
-                        </div>
+                        <Avatar name={s.full_name} url={s.avatar_url} size="lg"
+                          className="!w-12 !h-12 !rounded-2xl font-extrabold" fallbackClassName={`${t.bg}`} />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <p className="font-bold">{s.full_name}</p>
@@ -129,9 +129,7 @@ export default function TeacherStudentsPage() {
                       <div className="space-y-2">
                         {grp.students.map((st: any) => (
                           <div key={st.id} className="flex items-center gap-2 p-2 bg-slate-50 rounded-lg">
-                            <div className={`w-8 h-8 rounded-full ${t.bg} text-white flex items-center justify-center font-bold text-xs`}>
-                              {(st.full_name || "?").split(" ").map((w: string) => w[0]).join("").slice(0, 2)}
-                            </div>
+                            <Avatar name={st.full_name} url={st.avatar_url} size="sm" fallbackClassName={`${t.bg}`} />
                             <div className="flex-1 min-w-0">
                               <p className="font-semibold text-sm">{st.full_name}</p>
                               <p className="text-xs text-slate-500">{st.email}</p>
