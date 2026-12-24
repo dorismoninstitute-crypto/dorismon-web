@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocalParticipant, useRoomContext, useTracks } from "@livekit/components-react";
-import { ConnectionState, RoomEvent, Track, type RemoteTrackPublication } from "livekit-client";
+import { ConnectionState, ParticipantEvent, RoomEvent, Track, type RemoteTrackPublication } from "livekit-client";
 import {
   Mic, MicOff, MonitorX, PictureInPicture2, ExternalLink, Hand, User,
 } from "lucide-react";
@@ -10,6 +10,8 @@ import {
   OPCIONES_CAPTURA_PANTALLA, TAMANO_VENTANA_FLOTANTE, soporteVentanaFlotante, textoManos,
   type SoporteVentanaFlotante,
 } from "@/lib/videoFluidez";
+import FotoVideo from "@/components/FotoVideo";
+import { avatarDeParticipante } from "@/lib/videoAvatar";
 
 /**
  * Ventana flotante estilo Zoom al compartir pantalla (computadora, Chrome / Edge).
@@ -78,7 +80,20 @@ function copiarEstilos(destino: Document) {
 
 /* ------------------------------------------------------------- video remoto */
 
-function VideoRemoto({ trackRef, nombre }: { trackRef: any; nombre: string }) {
+function VideoRemoto({ trackRef, nombre, participante }: { trackRef: any; nombre: string; participante?: any }) {
+  // Fotos de perfil: con la cámara apagada se ve la foto (o las iniciales).
+  const [, setVersionFoto] = useState(0);
+  useEffect(() => {
+    const p = participante;
+    if (!p?.on) return;
+    const cambio = () => setVersionFoto((v) => v + 1);
+    p.on(ParticipantEvent.AttributesChanged, cambio);
+    p.on(ParticipantEvent.ParticipantMetadataChanged, cambio);
+    return () => {
+      p.off(ParticipantEvent.AttributesChanged, cambio);
+      p.off(ParticipantEvent.ParticipantMetadataChanged, cambio);
+    };
+  }, [participante]);
   const ref = useRef<HTMLVideoElement>(null);
   const pub: RemoteTrackPublication | undefined = trackRef?.publication;
   const track = pub?.track;
@@ -101,8 +116,8 @@ function VideoRemoto({ trackRef, nombre }: { trackRef: any; nombre: string }) {
         className={`w-full h-full object-cover ${hayVideo ? "" : "hidden"}`}
       />
       {!hayVideo && (
-        <div className="flex flex-col items-center gap-1 text-white/50">
-          <User className="w-7 h-7" />
+        <div className="flex flex-col items-center gap-1 text-white/50" data-pip-camara-apagada="">
+          <FotoVideo url={avatarDeParticipante(participante)} nombre={nombre} className="ds-foto-video-pip" />
         </div>
       )}
       <span className="absolute left-1.5 bottom-1.5 max-w-[90%] truncate bg-black/60 text-white text-[11px] font-semibold px-2 py-0.5 rounded-md">
@@ -194,7 +209,7 @@ function ContenidoVentana({
             Esperando a que entre el estudiante…
           </div>
         ) : visibles.map((t: any) => (
-          <VideoRemoto key={t.participant.identity} trackRef={t} nombre={t.participant.name || "Estudiante"} />
+          <VideoRemoto key={t.participant.identity} trackRef={t} nombre={t.participant.name || "Estudiante"} participante={t.participant} />
         ))}
       </div>
 

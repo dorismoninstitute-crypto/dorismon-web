@@ -21,6 +21,10 @@ import {
 import { Video, VideoOff, Mic, MicOff, Volume2, LogIn, X, Loader2, AlertTriangle } from "lucide-react";
 // Misma hora que muestra la tarjeta de la clase (los *_utc sin zona = UTC).
 import { rangoHora } from "@/components/ClaseProfesor";
+import FotoVideo from "@/components/FotoVideo";
+import { auth } from "@/lib/api";
+import { EVENTO_AVATAR } from "@/components/FotoPerfil";
+import { urlFotoSegura } from "@/lib/videoAvatar";
 
 export type Eleccion = {
   camara: boolean;
@@ -74,13 +78,31 @@ function tonoDePrueba(): string {
 }
 
 export default function PreEntrada({
-  titulo, info, onEntrar, onCancelar,
+  titulo, info, onEntrar, onCancelar, avatarUrl,
 }: {
   titulo?: string;
   info?: InfoClase;
   onEntrar: (e: Eleccion) => void;
   onCancelar: () => void;
+  /** Fotos de perfil: foto propia que devuelve /join (campo nuevo del backend). */
+  avatarUrl?: string | null;
 }) {
+  // Fotos de perfil — con la cámara apagada se muestra la propia foto (o las
+  // iniciales). Si el backend aún no manda avatar_url, se usa la de /auth/me.
+  const [perfil, setPerfil] = useState<{ url: string | null; nombre: string }>({ url: urlFotoSegura(avatarUrl), nombre: "" });
+  useEffect(() => {
+    let vivo = true;
+    auth.me().then((u: any) => {
+      if (!vivo || !u) return;
+      setPerfil((p) => ({ url: urlFotoSegura(avatarUrl) ?? urlFotoSegura(u.avatar_url) ?? p.url, nombre: u.full_name || p.nombre }));
+    }).catch(() => { /* sin perfil: se ven las iniciales */ });
+    const alCambiar = (e: Event) => {
+      const url = urlFotoSegura((e as CustomEvent).detail?.avatar_url);
+      setPerfil((p) => ({ ...p, url }));
+    };
+    window.addEventListener(EVENTO_AVATAR, alCambiar);
+    return () => { vivo = false; window.removeEventListener(EVENTO_AVATAR, alCambiar); };
+  }, [avatarUrl]);
   const [lista, setLista] = useState<Lista>({ videoinput: [], audioinput: [], audiooutput: [] });
   const [listaLista, setListaLista] = useState(false);
   const [cam, setCam] = useState<LocalVideoTrack | null>(null);
@@ -232,9 +254,9 @@ export default function PreEntrada({
               {cam ? (
                 <video ref={videoRef} muted playsInline autoPlay className="w-full h-full object-cover -scale-x-100" data-vista-previa="" />
               ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-white/50">
-                  <VideoOff className="w-9 h-9" />
-                  <p className="text-sm">Tu cámara está apagada</p>
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-white/50" data-previa-camara-apagada="">
+                  <FotoVideo url={perfil.url} nombre={perfil.nombre} className="ds-foto-video-previa" />
+                  <p className="text-sm inline-flex items-center gap-1.5"><VideoOff className="w-4 h-4" />Tu cámara está apagada</p>
                 </div>
               )}
               <div className="absolute left-3 bottom-3 flex gap-2">
