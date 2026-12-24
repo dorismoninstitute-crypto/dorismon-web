@@ -125,3 +125,86 @@
 @keyframes ds-reaccion-entra { from { opacity: 0; transform: translateY(8px) scale(.9); } to { opacity: 1; transform: none; } }
 .ds-reaccion { animation: ds-reaccion-entra .2s ease-out; }
 @media (prefers-reduced-motion: reduce) { .ds-reaccion { animation: none; } }
+
+/* ===================================================================
+   Pizarra en vivo — con la pizarra abierta, las cámaras pasan a una
+   columna a la derecha (PC) o a una franja arriba (celular/panel angosto),
+   y los controles de LiveKit siguen abajo, completos.
+   =================================================================== */
+.ds-pizarra-abierta .lk-video-conference { position: relative; }
+.ds-pizarra-abierta .lk-video-conference-inner { display: contents; }
+.ds-pizarra-abierta .lk-grid-layout-wrapper,
+.ds-pizarra-abierta .lk-focus-layout-wrapper {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 27%;
+  height: calc(100% - var(--lk-control-bar-height, 69px));
+  padding: 8px 8px 4px 4px;
+}
+.ds-pizarra-abierta .lk-grid-layout {
+  display: flex !important;
+  flex-direction: column;
+  gap: 8px;
+}
+.ds-pizarra-abierta .lk-grid-layout > * { flex: 1 1 0; min-height: 0; width: 100%; }
+.ds-pizarra-abierta .lk-focus-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.ds-pizarra-abierta .lk-focus-layout > .lk-carousel {
+  order: 2;
+  flex: 0 0 42%;
+  max-width: none !important;
+  flex-direction: row;
+  overflow-x: auto;
+}
+.ds-pizarra-abierta .lk-focus-layout > *:not(.lk-carousel) { flex: 1 1 0; min-height: 0; }
+.ds-pizarra-abierta .lk-control-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 12;
+}
+.ds-pizarra-abierta .ds-pizarra {
+  right: 27%;
+  bottom: var(--lk-control-bar-height, 69px);
+}
+.ds-pizarra .ds-pizarra-barra { scrollbar-width: none; }
+.ds-pizarra .ds-pizarra-barra::-webkit-scrollbar { display: none; }
+
+/* Celular y panel dividido angosto: cámaras en una franja arriba */
+@media (max-width: 767px) {
+  .ds-pizarra-abierta .lk-grid-layout-wrapper,
+  .ds-pizarra-abierta .lk-focus-layout-wrapper {
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: 118px;
+    padding: 6px 8px 2px;
+  }
+  .ds-pizarra-abierta .lk-grid-layout {
+    flex-direction: row;
+    justify-content: center;
+  }
+  .ds-pizarra-abierta .lk-grid-layout > * { flex: 1 1 0; max-width: 260px; height: 100%; }
+  .ds-pizarra-abierta .lk-focus-layout { flex-direction: row; }
+  .ds-pizarra-abierta .lk-focus-layout > .lk-carousel { order: 2; flex: 0 0 40%; flex-direction: row; }
+  .ds-pizarra-abierta .ds-pizarra {
+    top: 118px;
+    right: 0;
+  }
+}
+
+/* Panel dividido en PC (la llamada ocupa ~42% del ancho): también franja arriba */
+@media (min-width: 768px) {
+  .ds-split-llamada.ds-pizarra-abierta .lk-grid-layout-wrapper,
+  .ds-split-llamada.ds-pizarra-abierta .lk-focus-layout-wrapper {
+    left: 0; right: 0; width: 100%; height: 110px; padding: 6px 8px 2px;
+  }
+  .ds-split-llamada.ds-pizarra-abierta .lk-grid-layout { flex-direction: row; justify-content: center; }
+  .ds-split-llamada.ds-pizarra-abierta .lk-grid-layout > * { flex: 1 1 0; max-width: 260px; height: 100%; }
+  .ds-split-llamada.ds-pizarra-abierta .ds-pizarra { top: 110px; right: 0; }
+}
