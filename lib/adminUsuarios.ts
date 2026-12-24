@@ -55,3 +55,27 @@ export async function cargarTodosLosUsuarios(
 
   return { usuarios, truncado };
 }
+
+// Buscador de estudiantes en «Crear clase privada 1-a-1»: compara sin
+// distinguir mayúsculas ni tildes (Sofía == sofia, MUÑOZ == munoz).
+export function normalizarBusqueda(texto: unknown): string {
+  return String(texto ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+export function filtrarEstudiantes<T extends { full_name?: string | null; email?: string | null }>(
+  lista: T[],
+  consulta: string,
+): T[] {
+  const q = normalizarBusqueda(consulta);
+  if (!q) return lista;
+  // Cada palabra debe aparecer en el nombre o en el correo ("ana bel" encuentra "Ana Beltré").
+  const partes = q.split(/\s+/);
+  return lista.filter((u) => {
+    const texto = normalizarBusqueda(u?.full_name) + " " + normalizarBusqueda(u?.email);
+    return partes.every((p) => texto.includes(p));
+  });
+}

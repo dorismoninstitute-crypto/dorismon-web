@@ -103,3 +103,44 @@ test("ninguna pantalla del admin pide limit > 100 a /admin/users", () => {
   dirs.forEach(walk);
   assert.deepEqual(malos, []);
 });
+
+// Buscador de estudiantes en «Crear clase privada 1-a-1»
+const { filtrarEstudiantes, normalizarBusqueda } = await import("../lib/adminUsuarios.ts");
+const alumnos = [
+  { id: "1", full_name: "Sofía Reyes", email: "sofia.prev@dorismon.do" },
+  { id: "2", full_name: "José Núñez", email: "jose.nunez@dorismon.do" },
+  { id: "3", full_name: "Ana Beltré", email: "ana.beltre@correo.do" },
+  { id: "4", full_name: "Carlos Méndez", email: "carlos.prev@dorismon.do" },
+];
+const ids = (l) => l.map((x) => x.id);
+
+test("buscador: ignora tildes", () => {
+  assert.deepEqual(ids(filtrarEstudiantes(alumnos, "sofia")), ["1"]);
+  assert.deepEqual(ids(filtrarEstudiantes(alumnos, "SOFÍA")), ["1"]);
+  assert.deepEqual(ids(filtrarEstudiantes(alumnos, "nunez")), ["2"]);
+  assert.deepEqual(ids(filtrarEstudiantes(alumnos, "beltre")), ["3"]);
+  assert.equal(normalizarBusqueda("  José  "), "jose");
+});
+
+test("buscador: ignora mayúsculas y busca por nombre", () => {
+  assert.deepEqual(ids(filtrarEstudiantes(alumnos, "CARLOS")), ["4"]);
+  assert.deepEqual(ids(filtrarEstudiantes(alumnos, "ana bel")), ["3"]);
+});
+
+test("buscador: busca por correo", () => {
+  assert.deepEqual(ids(filtrarEstudiantes(alumnos, "JOSE.NUNEZ")), ["2"]);
+  assert.deepEqual(ids(filtrarEstudiantes(alumnos, "correo.do")), ["3"]);
+  assert.deepEqual(ids(filtrarEstudiantes(alumnos, "prev@")), ["1", "4"]);
+});
+
+test("buscador: vacío devuelve todos y sin coincidencias devuelve []", () => {
+  assert.equal(filtrarEstudiantes(alumnos, "   ").length, 4);
+  assert.deepEqual(filtrarEstudiantes(alumnos, "zzz"), []);
+});
+
+test("clase privada: tiene buscador y limpia la búsqueda al abrir/cerrar", () => {
+  const src = fs.readFileSync(new URL("../app/dashboard/admin/sessions/page.tsx", import.meta.url), "utf8");
+  assert.ok(src.includes("filtrarEstudiantes(studentsList, privateStudentQuery)"));
+  assert.ok(src.includes('placeholder="Buscar por nombre o correo..."'));
+  assert.ok((src.match(/setPrivateStudentQuery\(""\)/g) || []).length >= 4);
+});
