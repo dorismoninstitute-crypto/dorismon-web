@@ -1,5 +1,7 @@
 "use client";
-import { X, Printer } from "lucide-react";
+import { X, Printer, Download } from "lucide-react";
+import { API_URL } from "@/lib/api";
+import { formatearFechaCertificado, urlPdfCertificado, enlaceVerificacionCertificado } from "@/lib/certificado";
 
 /**
  * V3.9.28 — Certificado profesional, diseño clásico institucional.
@@ -19,18 +21,15 @@ const GOLD = "#C9A227";
 export default function CertificadoImprimible({
   cert, onClose,
 }: { cert: any; onClose: () => void }) {
-  const fecha = cert.issued_at
-    ? new Date(cert.issued_at + "T12:00:00").toLocaleDateString("es-DO", {
-        day: "numeric", month: "long", year: "numeric",
-      })
-    : "";
+  const fecha = formatearFechaCertificado(cert.issued_at);
+  const urlPdf = cert.code ? urlPdfCertificado(cert.code) : "";
 
   return (
     <div className="fixed inset-0 z-50 bg-black/70 overflow-y-auto p-3 md:p-6 print:p-0 print:bg-white print:static">
       <div className="max-w-4xl mx-auto">
 
         {/* Barra de acciones: no se imprime */}
-        <div className="flex items-center justify-between gap-3 mb-4 print:hidden">
+        <div className="flex items-center justify-between gap-2 sm:gap-3 mb-4 print:hidden flex-wrap">
           <button
             onClick={onClose}
             className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition"
@@ -38,17 +37,29 @@ export default function CertificadoImprimible({
             <X className="w-4 h-4" />
             Cerrar
           </button>
-          <button
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-2 bg-white text-slate-800 text-sm font-bold px-5 py-2.5 rounded-xl hover:bg-slate-100 transition"
-          >
-            <Printer className="w-4 h-4" />
-            Imprimir o guardar en PDF
-          </button>
+          <div className="flex items-center gap-2 flex-wrap justify-end">
+            {urlPdf && API_URL && (
+              <a
+                href={urlPdf}
+                download={"Certificado-Dorismon-" + cert.code + ".pdf"}
+                className="inline-flex items-center gap-2 bg-brand-600 text-white text-sm font-bold px-4 sm:px-5 py-2.5 rounded-xl hover:bg-brand-700 transition"
+              >
+                <Download className="w-4 h-4" />
+                Descargar PDF
+              </a>
+            )}
+            <button
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-2 bg-white text-slate-800 text-sm font-bold px-4 sm:px-5 py-2.5 rounded-xl hover:bg-slate-100 transition"
+            >
+              <Printer className="w-4 h-4" />
+              Imprimir
+            </button>
+          </div>
         </div>
 
         <p className="text-white/60 text-xs text-center mb-4 print:hidden">
-          En el diálogo de impresión elige &ldquo;Guardar como PDF&rdquo;. Recomendado: horizontal.
+          &ldquo;Descargar PDF&rdquo; baja el certificado oficial con código QR. Para imprimir, usa horizontal.
         </p>
 
         {/* EL CERTIFICADO */}
@@ -152,7 +163,7 @@ export default function CertificadoImprimible({
                   {cert.code}
                 </p>
                 <p className="text-[8px] md:text-[9px]" style={{ color: "#A3956B" }}>
-                  dorismon.com/verificar
+                  {enlaceVerificacionCertificado(cert.code)}
                 </p>
               </div>
             </div>
